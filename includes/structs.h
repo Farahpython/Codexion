@@ -15,6 +15,9 @@ typedef struct s_coder
     t_coder_state state;
     int dongles_held;
     long long start_time;
+    t_dongle left_dongle;
+    t_dongle right_dongle;
+    t_simulation *simulation;
     int total_coders;
 }   t_coder;
 
@@ -24,5 +27,14 @@ typedef struct s_dongle
     int is_taken;
     long long last_release_time;
 }   t_dongle;
+
+typedef struct s_simulation
+{
+    int total_coders;
+    long long time_to_compile;
+    long long time_to_debug;
+    long long time_to_refactor;
+    long long start_time;
+}   t_simulation;
 
 #endif
