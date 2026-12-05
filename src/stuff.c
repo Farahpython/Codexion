@@ -32,8 +32,8 @@ void perform_activity(t_coder *coder, t_coder_state activity)
 		start_debugging(coder);
 	    printf("%lld %d is debugging\n", timeInMilliseconds() - coder -> start_time, coder->id);
 	    usleep(coder-> simulation->time_to_debug* 1000);
-	}
-	elseif (activity == REFACTORING) {
+	} 
+	else if (activity == REFACTORING) {
 		start_refactoring(coder);
 	    printf("%lld %d is refactoring\n", timeInMilliseconds() - coder -> start_time, coder->id);
 	    usleep(coder-> simulation->time_to_refactor* 1000);
