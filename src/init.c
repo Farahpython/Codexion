@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include "includes/structs.h"
 
 int init_scheduler(t_scheduler *scheduler, int total_coders)
 {
