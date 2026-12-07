@@ -38,6 +38,7 @@ typedef struct s_coder
     t_dongle left_dongle;
     t_dongle right_dongle;
     t_simulation *simulation;
+    int granted;
 }   t_coder;
 
 typedef struct s_dongle
@@ -53,6 +54,8 @@ typedef struct s_scheduler
     t_request *requests;
     int size;
     int capacity;
+    pthread_mutex_t mutex;
+    pthread_cond_t cond;
 }   t_scheduler;
 
 typedef struct s_simulation
