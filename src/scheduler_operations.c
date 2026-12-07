@@ -9,40 +9,55 @@ void swap(t_request* request1, t_request* request2)
     *request2 = temp;
 }
 
+int first_in_first_out(t_request* request1, t_request* request2)
+{
+    if (request1->arrival_time < request2->arrival_time)
+        return 1;
+    else if (request1->arrival_time == request2->arrival_time)
+    {
+        if (request1->deadline < request2->deadline)
+            return 1;
+        else if (request1->deadline == request2->deadline && request1->coder->id < request2->coder->id)
+            return 1;
+        else
+            return 0;
+    }
+    else
+        return 0;
+}
+
+int earliest_deadline_first(t_request* request1, t_request* request2)
+{
+    if (request1->deadline < request2->deadline)
+        return 1;
+    else if (request1->deadline == request2->deadline)
+    {
+        if (request1->arrival_time < request2->arrival_time)
+            return 1;
+        else if (request1->arrival_time == request2->arrival_time && request1->coder->id < request2->coder->id)
+            return 1;
+        else
+            return 0;
+    }
+    else
+        return 0;
+}
+
 int has_higher_priority(t_request* request1, t_request* request2, e_scheduling_policy policy)
 {
     if (policy == FIFO) // First In, First Out
     {
-        if (request1->arrival_time < request2->arrival_time)
-            return 1;
-        else if (request1->arrival_time == request2->arrival_time)
-        {
-            if (request1->deadline < request2->deadline)
-                return 1;
-            else 
-                return 0;
-        }
-        else
-            return 0;
+        return first_in_first_out(request1, request2);
     }
+
     else if (policy == EDF) // Earliest Deadline First
     {
-        if (request1->deadline < request2->deadline)
-            return 1;
-        else if (request1->deadline == request2->deadline)
-        {   
-            if (request1->arrival_time < request2->arrival_time)
-                return 1;
-            
-            else 
-                return 0;
-        }
-        else
-            return 0;
+        return earliest_deadline_first(request1, request2);
     }
-    else 
+    else
         return 0;
 }
+ 
 
 int insert_request(t_scheduler *scheduler, t_request* request)
 {

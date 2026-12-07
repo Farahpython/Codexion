@@ -8,6 +8,14 @@ typedef enum e_scheduling_policy
     EDF
 }   t_scheduling_policy;
 
+typedef struct s_scheduler
+{
+    t_scheduling_policy policy;
+    t_request *requests;
+    int size;
+    int capacity;
+}   t_scheduler;
+
 typedef enum e_coder_state
 {
     COMPILING,
@@ -56,4 +64,4 @@ typedef struct s_simulation
     long long time_to_refactor;
 }   t_simulation;
 
-#endiif
+#endif
