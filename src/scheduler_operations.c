@@ -88,6 +88,18 @@ int insert_request(t_scheduler *scheduler, t_request* request)
     return (1);
 }
 
+void select_request(t_scheduler *scheduler, t_request *request)
+{
+    if (scheduler->size == 0)
+    {
+        request->coder = NULL;
+        request->arrival_time = -1;
+        request->deadline = -1;
+        return;
+    }
+    *request = scheduler->requests[0];
+}
+
 void heapify_down(t_scheduler *scheduler)
 {
     int index = 0;

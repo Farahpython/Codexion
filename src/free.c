@@ -1,0 +1,29 @@
+#include <stdlib.h> 
+#include "codexion.h"
+
+void free_coders(t_coder **coders, int total_coders) {
+    for (int i = 0; i < total_coders; i++) {
+        free(coders[i]);
+    }
+}
+
+void free_dongles(t_dongle *dongles, int total_coders) {
+    for (int i = 0; i < total_coders; i++) {
+        pthread_mutex_destroy(&dongles[i].mutex);
+    }
+    free(dongles);
+}
+
+void free_scheduler(t_scheduler *scheduler) {
+    pthread_mutex_destroy(&scheduler->mutex);
+    pthread_cond_destroy(&scheduler->cond);
+    free(scheduler->requests);
+}
+
+void free_all(t_coder **coders, t_simulation *simulation,
+              t_scheduler *scheduler, int total_coders)
+{
+    free_coders(coders, total_coders);
+    free_dongles(simulation->dongles, simulation->total_coders);
+    free_scheduler(scheduler);
+}

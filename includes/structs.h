@@ -8,14 +8,6 @@ typedef enum e_scheduling_policy
     EDF
 }   t_scheduling_policy;
 
-typedef struct s_scheduler
-{
-    t_scheduling_policy policy;
-    t_request *requests;
-    int size;
-    int capacity;
-}   t_scheduler;
-
 typedef enum e_coder_state
 {
     COMPILING,
@@ -33,12 +25,13 @@ typedef struct s_request
 typedef struct s_coder
 {
     int id;
+    int granted;
     int dongles_held;
     t_coder_state state;
-    t_dongle left_dongle;
-    t_dongle right_dongle;
+    t_dongle* left_dongle;
+    t_dongle* right_dongle;
     t_simulation *simulation;
-    int granted;
+    long long last_compile_start;
 }   t_coder;
 
 typedef struct s_dongle
@@ -47,6 +40,7 @@ typedef struct s_dongle
     pthread_mutex_t mutex;
     long long last_release_time;
 }   t_dongle;
+
 
 typedef struct s_scheduler
 {
