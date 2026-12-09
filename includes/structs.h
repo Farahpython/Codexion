@@ -2,6 +2,11 @@
 # define STRUCTS_H
 # include <pthread.h>
 
+typedef struct s_coder t_coder;
+typedef struct s_dongle t_dongle;
+typedef struct s_simulation t_simulation;
+typedef struct s_scheduler t_scheduler;
+
 typedef enum e_scheduling_policy
 {
     FIFO,
@@ -22,7 +27,7 @@ typedef struct s_request
     long long deadline;
 }   t_request;
 
-typedef struct s_coder
+struct s_coder
 {
     int id;
     int granted;
@@ -32,33 +37,38 @@ typedef struct s_coder
     t_dongle* right_dongle;
     t_simulation *simulation;
     long long last_compile_start;
-}   t_coder;
+};
 
-typedef struct s_dongle
+struct s_dongle
 {
     int is_taken;
     pthread_mutex_t mutex;
     long long last_release_time;
-}   t_dongle;
+};
 
-
-typedef struct s_scheduler
+struct s_scheduler
 {
     t_scheduling_policy policy;
     t_request *requests;
     int size;
     int capacity;
     pthread_mutex_t mutex;
-    pthread_cond_t cond;
-}   t_scheduler;
+    pthread_cond_t request_cond;
+    pthread_cond_t grant_cond;
+    t_simulation *simulation;
+};
 
-typedef struct s_simulation
+struct s_simulation
 {
     int total_coders;
     long long start_time;
     long long time_to_compile;
     long long time_to_debug;
     long long time_to_refactor;
-}   t_simulation;
+    long long time_to_burnout;
+    int is_running;
+    t_scheduler *scheduler;
+    t_dongle *dongles;
+};
 
 #endif

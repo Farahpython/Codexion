@@ -43,7 +43,7 @@ int earliest_deadline_first(t_request* request1, t_request* request2)
         return 0;
 }
 
-int has_higher_priority(t_request* request1, t_request* request2, e_scheduling_policy policy)
+int has_higher_priority(t_request* request1, t_request* request2, t_scheduling_policy policy)
 {
     if (policy == FIFO) // First In, First Out
     {
@@ -56,48 +56,6 @@ int has_higher_priority(t_request* request1, t_request* request2, e_scheduling_p
     }
     else
         return 0;
-}
- 
-
-int insert_request(t_scheduler *scheduler, t_request* request)
-{
-    int index;
-    int parent;
-    // full heap
-    if (scheduler->size == scheduler->capacity)
-    {
-            return (0);
-    }
-    index = scheduler -> size;
-    scheduler->requests[index] = *request;
-    scheduler ->size++;
-    while (index > 0)
-    {
-        parent = (index - 1) / 2;
-
-        if (!has_higher_priority(
-                &scheduler->requests[index],
-                &scheduler->requests[parent],
-                scheduler->policy))
-            break;
-
-        swap(&scheduler->requests[index],
-            &scheduler->requests[parent]);
-        index = parent;
-    }
-    return (1);
-}
-
-void select_request(t_scheduler *scheduler, t_request *request)
-{
-    if (scheduler->size == 0)
-    {
-        request->coder = NULL;
-        request->arrival_time = -1;
-        request->deadline = -1;
-        return;
-    }
-    *request = scheduler->requests[0];
 }
 
 void heapify_down(t_scheduler *scheduler)
@@ -146,10 +104,24 @@ t_request extract_min_request(t_scheduler *scheduler)
     min_request = scheduler->requests[0];
     scheduler->requests[0] = scheduler->requests[scheduler->size - 1];
     scheduler->size--;
-    if (scheduler->size > 1)
+    if (scheduler->size > 0)
     {
         heapify_down(scheduler);
     }
     return (min_request);
 }
 
+void select_request(t_scheduler *scheduler, t_request *request)
+{
+    if (scheduler->size == 0)
+    {
+        request->coder = NULL;
+        request->arrival_time = -1;
+        request->deadline = -1;
+        return;
+    }
+
+    *request = extract_min_request(scheduler);
+    request->coder->granted = 1;
+    pthread_cond_broadcast(&scheduler->grant_cond);
+}

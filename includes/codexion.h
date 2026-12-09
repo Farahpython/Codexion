@@ -1,10 +1,26 @@
 #ifndef CODEXION_H
 #define CODEXION_H
+#include "structs.h"
 
 int init_scheduler(t_scheduler *scheduler, int total_coders);
 int init_dongles(t_dongle **dongles, int total_coders);
-int init_and_allocate_coder(t_coder **coders, int total_coders);
+void init_request(t_request *request, t_coder *coder);
+int init_and_allocate_coder(t_coder **coder, int id,
+                            t_simulation *simulation);
+void init_simulation(t_simulation *simulation, int total_coders,
+     long long time_to_compile, long long time_to_debug, long long time_to_refactor);
 void free_all(t_coder **coders, t_simulation *simulation, t_scheduler *scheduler, int total_coders);
 void *take_dongle(void *arg);
-
+int submit_request(t_scheduler *scheduler, t_request *request);
+void select_request(t_scheduler *scheduler, t_request *request);
+void perform_activity(t_coder *coder, t_coder_state state);
+void *start_scheduler(void *arg);
+void free_scheduler(t_scheduler *scheduler);
+long long timeInMilliseconds(void);
+int has_higher_priority(t_request *request1,
+                        t_request *request2,
+                        t_scheduling_policy policy);
+void swap(t_request *a, t_request *b);
+t_request extract_min_request(t_scheduler *scheduler);
+void heapify_down(t_scheduler *scheduler);
 #endif

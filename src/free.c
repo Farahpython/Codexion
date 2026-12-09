@@ -1,5 +1,5 @@
 #include <stdlib.h> 
-#include "codexion.h"
+#include "includes/codexion.h"
 
 void free_coders(t_coder **coders, int total_coders) {
     for (int i = 0; i < total_coders; i++) {
@@ -14,9 +14,11 @@ void free_dongles(t_dongle *dongles, int total_coders) {
     free(dongles);
 }
 
-void free_scheduler(t_scheduler *scheduler) {
+void free_scheduler(t_scheduler *scheduler)
+{
     pthread_mutex_destroy(&scheduler->mutex);
-    pthread_cond_destroy(&scheduler->cond);
+    pthread_cond_destroy(&scheduler->request_cond);
+    pthread_cond_destroy(&scheduler->grant_cond);
     free(scheduler->requests);
 }
 

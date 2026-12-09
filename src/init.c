@@ -1,31 +1,20 @@
 #include <stdlib.h>
 #include "includes/structs.h"
-#include "codexion.h"
+#include "includes/codexion.h"
 
 int init_scheduler(t_scheduler *scheduler, int total_coders)
 {
-    
     scheduler->size = 0;
     scheduler->capacity = total_coders;
     scheduler->requests = malloc(sizeof(t_request) * scheduler->capacity);
-
-    if (!scheduler->requests){
+    if (!scheduler->requests)
         return (0);
-    }
-
     if (pthread_mutex_init(&scheduler->mutex, NULL) != 0)
-    {
-        free(scheduler->requests);
-        scheduler->requests = NULL;
         return (0);
-    }
-    if (pthread_cond_init(&scheduler->cond, NULL) != 0)
-    {
-        pthread_mutex_destroy(&scheduler->mutex);
-        free(scheduler->requests);
-        scheduler->requests = NULL;
+    if (pthread_cond_init(&scheduler->request_cond, NULL) != 0)
         return (0);
-    }
+    if (pthread_cond_init(&scheduler->grant_cond, NULL) != 0)
+        return (0);
     return (1);
 }
 
