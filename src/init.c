@@ -22,7 +22,8 @@ void init_request(t_request *request, t_coder *coder)
 {
     request->coder = coder;
     request->arrival_time = timeInMilliseconds();
-    request->deadline = ...;
+    request->deadline = coder->last_compile_start
+                      + coder->simulation->time_to_burnout;
 }
 
 int init_dongles(t_dongle **dongles, int total_coders)
@@ -53,15 +54,6 @@ int init_dongles(t_dongle **dongles, int total_coders)
     return (1);
 }
 
-void init_simulation(t_simulation *simulation, int total_coders,
-     long long time_to_compile, long long time_to_debug, long long time_to_refactor)
-{
-    simulation->total_coders = total_coders;
-    simulation->time_to_compile = time_to_compile;
-    simulation->time_to_debug = time_to_debug;
-    simulation->time_to_refactor = time_to_refactor;
-}
-
 int init_and_allocate_coder(t_coder **coder, int id, t_simulation *simulation)
 {
     *coder = malloc(sizeof(t_coder));
@@ -73,5 +65,8 @@ int init_and_allocate_coder(t_coder **coder, int id, t_simulation *simulation)
     (*coder)->state = COMPILING;
     (*coder)->simulation = simulation;
     (*coder)->last_compile_start = simulation->start_time;
+    (*coder)->left_dongle = &simulation->dongles[id];
+    (*coder)->right_dongle =
+        &simulation->dongles[(id + 1) % simulation->total_coders];
     return 1;
 }

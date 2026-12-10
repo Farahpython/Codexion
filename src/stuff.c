@@ -6,6 +6,41 @@
 #include <pthread.h>
 #include <time.h>
 
+int are_dongles_available(t_coder *coder)
+{
+	if (coder->left_dongle->is_taken == 0 && coder->right_dongle->is_taken == 0)
+		return (1);
+	else
+		return (0);
+}
+
+int reserve_dongles(t_coder *coder)
+{
+	if (are_dongles_available(coder))
+	{
+		coder->left_dongle->is_taken = 1;
+		coder->right_dongle->is_taken = 1;
+		return (1);
+	}
+	else
+		return (0);
+}
+
+void start_compiling(t_coder *coder) { 
+	coder->state = COMPILING;
+	coder->last_compile_start = timeInMilliseconds();
+}
+
+void start_debugging(t_coder *coder) { 
+	coder->state = DEBUGGING;
+	coder->last_debug_start = timeInMilliseconds();
+}
+
+void start_refactoring(t_coder *coder) { 
+	coder->state = REFACTORING;
+	coder->last_refactor_start = timeInMilliseconds();
+}
+
 void perform_activity(t_coder *coder, t_coder_state activity)
 {
 	// Acquire the dongles.

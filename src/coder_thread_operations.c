@@ -34,8 +34,17 @@ int insert_request(t_scheduler *scheduler, t_request* request)
 int submit_request(t_scheduler *scheduler, t_request *request)
 {
     pthread_mutex_lock(&scheduler->mutex);
+    if (!scheduler->simulation->is_running)
+    {
+        pthread_mutex_unlock(&scheduler->mutex);
+        return (0);
+    }
     if (insert_request(scheduler, request))
     {
+        /* Signal the scheduler that a new request has been submitted.
+         This will wake up the scheduler if it's waiting for requests.
+         The scheduler will then process the request and grant access to the coder */
+        
         pthread_cond_signal(&scheduler->request_cond);
         pthread_mutex_unlock(&scheduler->mutex);
         return (1);

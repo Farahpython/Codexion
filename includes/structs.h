@@ -37,6 +37,8 @@ struct s_coder
     t_dongle* right_dongle;
     t_simulation *simulation;
     long long last_compile_start;
+    long long last_debug_start;
+    long long last_refactor_start;
 };
 
 struct s_dongle

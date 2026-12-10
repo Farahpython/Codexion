@@ -23,4 +23,8 @@ int has_higher_priority(t_request *request1,
 void swap(t_request *a, t_request *b);
 t_request extract_min_request(t_scheduler *scheduler);
 void heapify_down(t_scheduler *scheduler);
+void start_compiling(t_coder *coder);
+void start_debugging(t_coder *coder);
+void start_refactoring(t_coder *coder);
+void start_simulation(t_simulation *simulation, int total_coders);
 #endif
