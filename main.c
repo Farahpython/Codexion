@@ -65,13 +65,12 @@ void *start_scheduler(void *arg)
     return (NULL);
 }
 
-void start_simulation(t_simulation *simulation, int total_coders)
+void start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total_coders)
 {
     simulation->start_time = timeInMilliseconds();
     simulation->is_running = 1;
     simulation->total_coders = total_coders;
-    t_scheduler scheduler;
-    if (!init_scheduler(&scheduler, total_coders)) {
+    if (!init_scheduler(scheduler, total_coders)) {
         perror("Failed to initialize scheduler");
         return;
     }
@@ -163,11 +162,13 @@ int main(int argc, char *argv[])
     total_coders = atoi(argv[1]);
 
     t_simulation simulation;
+    t_scheduler scheduler;
     pthread_t scheduler_thread;
     pthread_t th[total_coders];
     t_coder *coder_data[total_coders];
 
-    start_simulation(&simulation, total_coders);
+    simulation.scheduler = &scheduler;
+    start_simulation(&simulation, &scheduler, total_coders);
 
     if (!create_scheduler_thread(simulation.scheduler,
             &scheduler_thread))
