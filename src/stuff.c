@@ -26,6 +26,18 @@ int reserve_dongles(t_coder *coder)
 		return (0);
 }
 
+void release_dongles(t_coder *coder)
+{
+    t_scheduler *scheduler = coder->simulation->scheduler;
+	pthread_mutex_lock(&scheduler->mutex);
+    coder->left_dongle->is_taken = 0;
+    coder->right_dongle->is_taken = 0;
+    coder->left_dongle->last_release_time = timeInMilliseconds();
+    coder->right_dongle->last_release_time = timeInMilliseconds();
+	pthread_cond_broadcast(&scheduler->request_cond);
+    pthread_mutex_unlock(&scheduler->mutex);
+}
+
 void start_compiling(t_coder *coder) { 
 	coder->state = COMPILING;
 	coder->last_compile_start = timeInMilliseconds();
@@ -43,21 +55,6 @@ void start_refactoring(t_coder *coder) {
 
 void perform_activity(t_coder *coder, t_coder_state activity)
 {
-	// Acquire the dongles.
-    if (coder -> id % 2)
-	{
-		pthread_mutex_lock(&coder->right_dongle->mutex);
-		printf("%lld %d has taken a dongle\n", timeInMilliseconds() - coder -> simulation->start_time, coder->id);
-		pthread_mutex_lock(&coder->left_dongle->mutex);
-		printf("%lld %d has taken a dongle\n", timeInMilliseconds() - coder -> simulation->start_time, coder->id);
-    }
-	else
-	{
-		pthread_mutex_lock(&coder->left_dongle->mutex);
-		printf("%lld %d has taken a dongle\n", timeInMilliseconds() - coder -> simulation->start_time, coder->id);
-		pthread_mutex_lock(&coder->right_dongle->mutex);
-		printf("%lld %d has taken a dongle\n", timeInMilliseconds() - coder -> simulation->start_time, coder->id);
-    }
     // Perform the activity.
     if (activity == COMPILING) {
 		start_compiling(coder);
@@ -74,8 +71,7 @@ void perform_activity(t_coder *coder, t_coder_state activity)
 	    printf("%lld %d is refactoring\n", timeInMilliseconds() - coder->simulation->start_time, coder->id);
 	    usleep(coder->simulation->time_to_refactor * 1000);
 		}
-		pthread_mutex_unlock(&coder->left_dongle->mutex);
-		pthread_mutex_unlock(&coder->right_dongle->mutex);	
-	}
+		release_dongles(coder);
+}
 	
 	

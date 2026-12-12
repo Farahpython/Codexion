@@ -12,9 +12,10 @@ void init_simulation(t_simulation *simulation, int total_coders,
 void free_all(t_coder **coders, t_simulation *simulation, t_scheduler *scheduler, int total_coders);
 void *take_dongle(void *arg);
 int submit_request(t_scheduler *scheduler, t_request *request);
-void select_request(t_scheduler *scheduler, t_request *request);
+int select_request(t_scheduler *scheduler, t_request *request);
 void perform_activity(t_coder *coder, t_coder_state state);
 void *start_scheduler(void *arg);
+int insert_request(t_scheduler *scheduler, t_request* request);
 void free_scheduler(t_scheduler *scheduler);
 long long timeInMilliseconds(void);
 int has_higher_priority(t_request *request1,
@@ -26,5 +27,6 @@ void heapify_down(t_scheduler *scheduler);
 void start_compiling(t_coder *coder);
 void start_debugging(t_coder *coder);
 void start_refactoring(t_coder *coder);
-void start_simulation(t_simulation *simulation, int total_coders);
+void start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total_coders);
+int reserve_dongles(t_coder *coder);
 #endif

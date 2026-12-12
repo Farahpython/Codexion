@@ -1,5 +1,6 @@
 #include "includes/codexion.h"
 #include "includes/structs.h"
+#include <stdio.h>
 
 int insert_request(t_scheduler *scheduler, t_request* request)
 {
@@ -7,8 +8,8 @@ int insert_request(t_scheduler *scheduler, t_request* request)
     int parent;
     // full heap
     if (scheduler->size == scheduler->capacity)
-    {
-            return (0);
+    {   
+        return (0);
     }
     index = scheduler -> size;
     scheduler->requests[index] = *request;
@@ -47,6 +48,9 @@ int submit_request(t_scheduler *scheduler, t_request *request)
         
         pthread_cond_signal(&scheduler->request_cond);
         pthread_mutex_unlock(&scheduler->mutex);
+        printf("DEBUG: coder %d submitted at %lld\n",
+        request->coder->id,
+        timeInMilliseconds() - scheduler->simulation->start_time);
         return (1);
     }
     pthread_mutex_unlock(&scheduler->mutex);

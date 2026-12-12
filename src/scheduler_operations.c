@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include "includes/structs.h"
+#include "includes/codexion.h"
+#include <stdlib.h>
 
 void swap(t_request* request1, t_request* request2)
 {
@@ -111,17 +113,55 @@ t_request extract_min_request(t_scheduler *scheduler)
     return (min_request);
 }
 
-void select_request(t_scheduler *scheduler, t_request *request)
+
+int select_request(t_scheduler *scheduler, t_request *request)
 {
-    if (scheduler->size == 0)
+    t_request *blocked_requests;
+    int blocked_count;
+    int granted_count;
+    int i;
+    long long timestamp;
+
+    blocked_requests = malloc(sizeof(t_request) * scheduler->capacity);
+    if (!blocked_requests)
+        return (-1);
+
+    blocked_count = 0;
+    granted_count = 0;
+
+    while (scheduler->size > 0)
     {
-        request->coder = NULL;
-        request->arrival_time = -1;
-        request->deadline = -1;
-        return;
+        *request = extract_min_request(scheduler);
+
+        if (reserve_dongles(request->coder))
+        {
+            request->coder->granted = 1;
+            request->coder->dongles_held = 2;
+            timestamp = timeInMilliseconds()
+                - request->coder->simulation->start_time;
+            printf("%lld %d has taken a dongle\n",
+                timestamp, request->coder->id);
+            printf("%lld %d has taken a dongle\n",
+                timestamp, request->coder->id);
+            granted_count++;
+            pthread_cond_broadcast(&scheduler->grant_cond);
+        }
+        else
+            blocked_requests[blocked_count++] = *request;
     }
 
-    *request = extract_min_request(scheduler);
-    request->coder->granted = 1;
-    pthread_cond_broadcast(&scheduler->grant_cond);
+    i = 0;
+    while (i < blocked_count)
+    {
+        if (!insert_request(scheduler, &blocked_requests[i]))
+        {
+            free(blocked_requests);
+            return (-1);
+        }
+        i++;
+    }
+
+    free(blocked_requests);
+    return (granted_count);
 }
+
