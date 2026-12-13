@@ -12,6 +12,28 @@ long long timeInMilliseconds(void) {
     return (((long long)ts.tv_sec)*1000)+(ts.tv_nsec/1000000);
 }
 
+long long calculate_dongle_cooldown(t_coder *coder)
+{
+    long long current_time;
+    long long left_remaining;
+    long long right_remaining;
+
+    current_time = timeInMilliseconds();
+
+    left_remaining = coder->left_dongle->last_release_time
+        + coder->simulation->dongle_cooldown - current_time;
+
+    right_remaining = coder->right_dongle->last_release_time
+        + coder->simulation->dongle_cooldown - current_time;
+
+    if (left_remaining < 0)
+        left_remaining = 0;
+    if (right_remaining < 0)
+        right_remaining = 0;
+
+    return (left_remaining > right_remaining)
+        ? left_remaining : right_remaining;
+}
 
 void *take_dongle(void *arg)
 {
@@ -88,6 +110,7 @@ void start_simulation(t_simulation *simulation, t_scheduler *scheduler, int tota
     simulation->time_to_debug = 500;
     simulation->time_to_refactor = 500;
     simulation->time_to_burnout = 10000;
+    simulation->dongle_cooldown = 2000; // 2 seconds cooldown
     if (!init_scheduler(scheduler, total_coders)) {
         perror("Failed to initialize scheduler");
         return;

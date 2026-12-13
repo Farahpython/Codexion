@@ -48,9 +48,6 @@ int submit_request(t_scheduler *scheduler, t_request *request)
         
         pthread_cond_signal(&scheduler->request_cond);
         pthread_mutex_unlock(&scheduler->mutex);
-        printf("DEBUG: coder %d submitted at %lld\n",
-        request->coder->id,
-        timeInMilliseconds() - scheduler->simulation->start_time);
         return (1);
     }
     pthread_mutex_unlock(&scheduler->mutex);
