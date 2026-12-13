@@ -68,7 +68,8 @@ struct s_simulation
     long long time_to_debug;
     long long time_to_refactor;
     long long time_to_burnout;
-     long long dongle_cooldown;     int is_running;
+    long long dongle_cooldown;
+    int is_running;
     t_scheduler *scheduler;
     t_dongle *dongles;
 };

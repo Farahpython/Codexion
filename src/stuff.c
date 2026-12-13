@@ -8,12 +8,12 @@
 
 int are_dongles_available(t_coder *coder)
 {
-	if (coder->left_dongle->is_taken == 0 && coder->right_dongle->is_taken == 0)
-		return (1);
-	if (calculate_dongle_cooldown(coder) > 0)
+    if (coder->left_dongle->is_taken
+        || coder->right_dongle->is_taken)
         return (0);
-	else
-		return (0);
+    if (calculate_dongle_cooldown(coder) > 0)
+        return (0);
+    return (1);
 }
 
 int reserve_dongles(t_coder *coder)

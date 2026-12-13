@@ -101,7 +101,7 @@ void *start_scheduler(void *arg)
     return (NULL);
 }
 
-void start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total_coders)
+int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total_coders)
 {
     simulation->start_time = timeInMilliseconds();
     simulation->is_running = 1;
@@ -112,17 +112,18 @@ void start_simulation(t_simulation *simulation, t_scheduler *scheduler, int tota
     simulation->time_to_burnout = 10000;
     simulation->dongle_cooldown = 2000; // 2 seconds cooldown
     if (!init_scheduler(scheduler, total_coders)) {
-        perror("Failed to initialize scheduler");
-        return;
+        fprintf(stderr, "Failed to initialize scheduler\n");
+        return (0);
     }
     simulation->scheduler = scheduler;
     scheduler->simulation = simulation;
     scheduler->policy = FIFO;
-    if (!init_dongles(&simulation->dongles, simulation->total_coders)) {
+    if (!init_dongles(&simulation->dongles, simulation->total_coders, simulation->dongle_cooldown)) {
         free_scheduler(scheduler);
-        perror("Failed to initialize dongles");
-        return;
+        fprintf(stderr, "Failed to initialize dongles\n");
+        return (0);
     }
+    return (1);
 }
 
 int create_scheduler_thread(t_scheduler *scheduler, pthread_t *scheduler_thread)
@@ -200,7 +201,11 @@ int main(int argc, char *argv[])
     t_coder *coder_data[total_coders];
 
     simulation.scheduler = &scheduler;
-    start_simulation(&simulation, &scheduler, total_coders);
+    if (!start_simulation(&simulation, &scheduler, total_coders))
+    {
+        fprintf(stderr, "Failed to start simulation\n");
+        return (1);
+    }
 
     if (!create_scheduler_thread(simulation.scheduler,
             &scheduler_thread))

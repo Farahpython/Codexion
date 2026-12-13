@@ -3,7 +3,7 @@
 #include "structs.h"
 
 int init_scheduler(t_scheduler *scheduler, int total_coders);
-int init_dongles(t_dongle **dongles, int total_coders);
+int init_dongles(t_dongle **dongles, int total_coders, long long dongle_cooldown);
 void init_request(t_request *request, t_coder *coder);
 int init_and_allocate_coder(t_coder **coder, int id,
                             t_simulation *simulation);
@@ -27,6 +27,6 @@ void heapify_down(t_scheduler *scheduler);
 void start_compiling(t_coder *coder);
 void start_debugging(t_coder *coder);
 void start_refactoring(t_coder *coder);
-void start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total_coders);
+int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total_coders);
 int reserve_dongles(t_coder *coder);
 #endif
