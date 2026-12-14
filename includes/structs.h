@@ -36,6 +36,7 @@ struct s_coder
     t_dongle* left_dongle;
     t_dongle* right_dongle;
     t_simulation *simulation;
+    int compile_count;
     long long last_compile_start;
     long long last_debug_start;
     long long last_refactor_start;
@@ -64,12 +65,13 @@ struct s_simulation
 {
     int total_coders;
     long long start_time;
+    int is_running;
+    long long time_to_burnout;
     long long time_to_compile;
     long long time_to_debug;
     long long time_to_refactor;
-    long long time_to_burnout;
+    int number_of_compiles_required;
     long long dongle_cooldown;
-    int is_running;
     t_scheduler *scheduler;
     t_dongle *dongles;
 };

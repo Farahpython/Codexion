@@ -8,29 +8,50 @@
 
 void *take_dongle(void *arg)
 {
+   
     t_request request;
     t_coder *coder = (t_coder *)arg;
     t_scheduler *scheduler = coder->simulation->scheduler;
-    // Creates a request and submits it to the scheduler.
-    init_request(&request, coder);
-    if (submit_request(scheduler, &request))
+    printf("Coder %d thread started\n", coder->id);
+    printf("Coder %d | compile_count: %d | required: %d | running: %d\n",
+    coder->id,
+    coder->compile_count,
+    coder->simulation->number_of_compiles_required,
+    coder->simulation->is_running);
+    while (coder->compile_count
+        < coder->simulation->number_of_compiles_required)
     {
+        init_request(&request, coder);
+
+        printf("Coder %d submitting request\n", coder->id);
+        if (!submit_request(scheduler, &request))
+        {
+            printf("Failed to submit request for coder %d\n", coder->id);
+            return (NULL);
+        }
+        printf("Coder %d waiting for grant\n", coder->id);
         pthread_mutex_lock(&scheduler->mutex);
         while (coder->granted == 0 && coder->simulation->is_running)
-            pthread_cond_wait(&scheduler->grant_cond,
-                              &scheduler->mutex);
-        // Reset granted flag for future requests
+            pthread_cond_wait(&scheduler->grant_cond, &scheduler->mutex);
+
         if (!coder->simulation->is_running)
         {
             pthread_mutex_unlock(&scheduler->mutex);
             return (NULL);
         }
+
         coder->granted = 0;
         pthread_mutex_unlock(&scheduler->mutex);
+
+        printf("Coder %d performing compilation\n", coder->id);
         perform_activity(coder, COMPILING);
+        coder->compile_count++;
+
+        printf("Coder %d performing debugging\n", coder->id);
+        perform_activity(coder, DEBUGGING);
+        printf("Coder %d performing refactoring\n", coder->id);
+        perform_activity(coder, REFACTORING);
     }
-    else
-        printf("Failed to submit request for coder %d\n", coder->id);
     return (NULL);
 }
 
@@ -101,6 +122,7 @@ int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total
     simulation->time_to_refactor = 500;
     simulation->time_to_burnout = 10000;
     simulation->dongle_cooldown = 2000; // 2 seconds cooldown
+    simulation->number_of_compiles_required = 3; // Each coder needs to compile 3 times
     if (!init_scheduler(scheduler, total_coders)) {
         fprintf(stderr, "Failed to initialize scheduler\n");
         return (0);

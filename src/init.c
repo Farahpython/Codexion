@@ -85,6 +85,9 @@ int init_and_allocate_coder(t_coder **coder, int id, t_simulation *simulation)
     (*coder)->state = COMPILING;
     (*coder)->simulation = simulation;
     (*coder)->last_compile_start = simulation->start_time;
+    (*coder)->last_debug_start = simulation->start_time;
+    (*coder)->last_refactor_start = simulation->start_time;
+    (*coder)->compile_count = 0;
     (*coder)->left_dongle = &simulation->dongles[id];
     (*coder)->right_dongle =
         &simulation->dongles[(id + 1) % simulation->total_coders];
