@@ -34,4 +34,5 @@ int get_timeout(struct timespec *timeout, long long cooldown);
 long long get_min_cooldown(t_scheduler *scheduler);
 void log_action(t_simulation *simulation, int coder_id,
     const char *message);
+void *monitor_simulation(void *arg);
 #endif

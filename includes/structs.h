@@ -6,6 +6,8 @@ typedef struct s_coder t_coder;
 typedef struct s_dongle t_dongle;
 typedef struct s_simulation t_simulation;
 typedef struct s_scheduler t_scheduler;
+typedef struct s_request t_request;
+typedef struct s_monitor_data t_monitor_data;
 
 typedef enum e_scheduling_policy
 {
@@ -40,6 +42,7 @@ struct s_coder
     long long last_compile_start;
     long long last_debug_start;
     long long last_refactor_start;
+    pthread_mutex_t state_mutex;
 };
 
 struct s_dongle
@@ -77,5 +80,11 @@ struct s_simulation
     pthread_mutex_t log_mutex;
     int is_log_mutex_initialized;
 };
+
+struct s_monitor_data
+{
+    t_coder **coders;
+    t_simulation *simulation;
+}; 
 
 #endif

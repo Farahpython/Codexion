@@ -91,5 +91,11 @@ int init_and_allocate_coder(t_coder **coder, int id, t_simulation *simulation)
     (*coder)->left_dongle = &simulation->dongles[id];
     (*coder)->right_dongle =
         &simulation->dongles[(id + 1) % simulation->total_coders];
-    return 1;
+    if (pthread_mutex_init(&(*coder)->state_mutex, NULL) != 0)
+    {
+        free(*coder);
+        *coder = NULL;
+        return (0);
+    }
+    return (1);
 }

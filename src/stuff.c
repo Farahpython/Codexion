@@ -113,18 +113,25 @@ void release_dongles(t_coder *coder)
 }
 
 void start_compiling(t_coder *coder) { 
-	coder->state = COMPILING;
-	coder->last_compile_start = timeInMilliseconds();
+	pthread_mutex_lock(&coder->state_mutex);
+    coder->state = COMPILING;
+    coder->last_compile_start = timeInMilliseconds();
+    pthread_mutex_unlock(&coder->state_mutex);
 }
 
 void start_debugging(t_coder *coder) { 
-	coder->state = DEBUGGING;
-	coder->last_debug_start = timeInMilliseconds();
+	pthread_mutex_lock(&coder->state_mutex);
+    coder->state = DEBUGGING;
+    coder->last_debug_start = timeInMilliseconds();
+    pthread_mutex_unlock(&coder->state_mutex);
 }
 
+
 void start_refactoring(t_coder *coder) { 
-	coder->state = REFACTORING;
-	coder->last_refactor_start = timeInMilliseconds();
+	pthread_mutex_lock(&coder->state_mutex);
+    coder->state = REFACTORING;
+    coder->last_refactor_start = timeInMilliseconds();
+    pthread_mutex_unlock(&coder->state_mutex);
 }
 
 void perform_activity(t_coder *coder, t_coder_state activity)

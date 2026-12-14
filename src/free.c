@@ -1,9 +1,21 @@
 #include <stdlib.h> 
 #include "includes/codexion.h"
 
-void free_coders(t_coder **coders, int total_coders) {
-    for (int i = 0; i < total_coders; i++) {
-        free(coders[i]);
+void free_coders(t_coder **coders, int total_coders)
+{
+    int i;
+
+    if (!coders)
+        return;
+    i = 0;
+    while (i < total_coders)
+    {
+        if (coders[i])
+        {
+            pthread_mutex_destroy(&coders[i]->state_mutex);
+            free(coders[i]);
+        }
+        i++;
     }
 }
 

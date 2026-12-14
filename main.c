@@ -6,6 +6,73 @@
 #include <pthread.h>
 #include <time.h>
 
+void *monitor_simulation(void *arg)
+{
+    t_monitor_data *monitor_data = (t_monitor_data *)arg;
+    t_coder         **coders;
+    t_simulation    *simulation;
+    long long       last_compile_start;
+    long long       elapsed;
+    int             finished_coders;
+    int             compile_count;
+    int             i;
+
+    coders = monitor_data->coders;
+    simulation = monitor_data->simulation;
+    while (1)
+    {
+        pthread_mutex_lock(&simulation->scheduler->mutex);
+        if (!simulation->is_running)
+        {
+            pthread_mutex_unlock(&simulation->scheduler->mutex);
+            break;
+        }
+        pthread_mutex_unlock(&simulation->scheduler->mutex);
+        finished_coders = 0;
+        i = 0;
+        while (i < simulation->total_coders)
+        {
+            pthread_mutex_lock(&coders[i]->state_mutex);
+            compile_count = coders[i]->compile_count;
+            if (compile_count >= simulation->number_of_compiles_required)
+            {
+                finished_coders++;
+                pthread_mutex_unlock(&coders[i]->state_mutex);
+                i++;
+                continue;
+            }
+            last_compile_start = coders[i]->last_compile_start;
+            pthread_mutex_unlock(&coders[i]->state_mutex);
+            elapsed = timeInMilliseconds() - last_compile_start;
+            if (elapsed >= simulation->time_to_burnout)
+            {
+                pthread_mutex_lock(&simulation->scheduler->mutex);
+                if (simulation->is_running)
+                {
+                    log_action(simulation, coders[i]->id, "burned out");
+                    simulation->is_running = 0;
+                    pthread_cond_broadcast(&simulation->scheduler->request_cond);
+                    pthread_cond_broadcast(&simulation->scheduler->grant_cond);
+                }
+                pthread_mutex_unlock(&simulation->scheduler->mutex);
+                return (NULL);
+            }
+            i++;
+        }
+        if (finished_coders == simulation->total_coders)
+        {
+            pthread_mutex_lock(&simulation->scheduler->mutex);
+            simulation->is_running = 0;
+            pthread_cond_broadcast(&simulation->scheduler->request_cond);
+            pthread_cond_broadcast(&simulation->scheduler->grant_cond);
+            pthread_mutex_unlock(&simulation->scheduler->mutex);
+            return (NULL);
+        }
+        usleep(1000);
+    }
+    return (NULL);
+}
+
 void log_action(t_simulation *simulation, int coder_id,
     const char *message)
 {
@@ -19,15 +86,25 @@ void log_action(t_simulation *simulation, int coder_id,
 
 }
 
+int has_more_compiles(t_coder *coder)
+{
+    int compile_count;
+
+    pthread_mutex_lock(&coder->state_mutex);
+    compile_count = coder->compile_count;
+    pthread_mutex_unlock(&coder->state_mutex);
+
+    return (compile_count < coder->simulation->number_of_compiles_required);
+}
+
 void *take_dongle(void *arg)
 {
    
     t_request request;
     t_coder *coder = (t_coder *)arg;
     t_scheduler *scheduler = coder->simulation->scheduler;
-
-    while (coder->compile_count
-        < coder->simulation->number_of_compiles_required)
+    int is_running;
+    while (has_more_compiles(coder))
     {
         init_request(&request, coder);
         if (!submit_request(scheduler, &request))
@@ -48,8 +125,21 @@ void *take_dongle(void *arg)
         coder->granted = 0;
         pthread_mutex_unlock(&scheduler->mutex);
         perform_activity(coder, COMPILING);
+        pthread_mutex_lock(&scheduler->mutex);
+        is_running = coder->simulation->is_running;
+        pthread_mutex_unlock(&scheduler->mutex);
+        if (!is_running)
+            return (NULL);
+        pthread_mutex_lock(&coder->state_mutex);
         coder->compile_count++;
+        pthread_mutex_unlock(&coder->state_mutex);
         perform_activity(coder, DEBUGGING);
+        pthread_mutex_lock(&scheduler->mutex);
+        is_running = coder->simulation->is_running;
+        pthread_mutex_unlock(&scheduler->mutex);
+        
+        if (!is_running)
+            return (NULL);
         perform_activity(coder, REFACTORING);
     }
     return (NULL);
@@ -120,7 +210,7 @@ int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total
     simulation->time_to_compile = 1000;
     simulation->time_to_debug = 500;
     simulation->time_to_refactor = 500;
-    simulation->time_to_burnout = 10000;
+    simulation->time_to_burnout = 15000;
     simulation->dongle_cooldown = 2000; // 2 seconds cooldown
     simulation->number_of_compiles_required = 3; // Each coder needs to compile 3 times
     simulation->is_log_mutex_initialized = 0;
@@ -217,6 +307,8 @@ int main(int argc, char *argv[])
     pthread_t scheduler_thread;
     pthread_t th[total_coders];
     t_coder *coder_data[total_coders];
+    pthread_t monitor_thread;
+    t_monitor_data monitor_data;
 
     simulation.scheduler = &scheduler;
     if (!start_simulation(&simulation, &scheduler, total_coders))
@@ -239,13 +331,23 @@ int main(int argc, char *argv[])
             scheduler_thread, coder_data, initialized_coders);
         return (1);
     }
-
+    monitor_data.coders = coder_data;
+    monitor_data.simulation = &simulation;
+    if (pthread_create(&monitor_thread, NULL,
+        monitor_simulation, &monitor_data) != 0)
+    {
+        fprintf(stderr, "Failed to create monitor thread\n");
+        shutdown_simulation(&simulation, simulation.scheduler,
+            scheduler_thread, coder_data, initialized_coders);
+        return (1);
+    }
     int i = 0;
     while (i < created_threads)
     {
         pthread_join(th[i], NULL);
         i++;
     }
+    pthread_join(monitor_thread, NULL);
     shutdown_simulation(&simulation, simulation.scheduler,
         scheduler_thread, coder_data, initialized_coders);
 
