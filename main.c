@@ -6,35 +6,6 @@
 #include <pthread.h>
 #include <time.h>
 
-long long timeInMilliseconds(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (((long long)ts.tv_sec)*1000)+(ts.tv_nsec/1000000);
-}
-
-long long calculate_dongle_cooldown(t_coder *coder)
-{
-    long long current_time;
-    long long left_remaining;
-    long long right_remaining;
-
-    current_time = timeInMilliseconds();
-
-    left_remaining = coder->left_dongle->last_release_time
-        + coder->simulation->dongle_cooldown - current_time;
-
-    right_remaining = coder->right_dongle->last_release_time
-        + coder->simulation->dongle_cooldown - current_time;
-
-    if (left_remaining < 0)
-        left_remaining = 0;
-    if (right_remaining < 0)
-        right_remaining = 0;
-
-    return (left_remaining > right_remaining)
-        ? left_remaining : right_remaining;
-}
-
 void *take_dongle(void *arg)
 {
     t_request request;
@@ -68,6 +39,8 @@ void *start_scheduler(void *arg)
 {
     t_scheduler *scheduler = (t_scheduler *)arg;
     // continuously processes requests until the simulation stops
+    long long cooldown;
+    struct timespec timeout;
     while (1)
     {
         t_request request;
@@ -93,8 +66,25 @@ void *start_scheduler(void *arg)
             break;
         }
         if (result == 0)
+        {
+            cooldown = get_min_cooldown(scheduler);
+            if (cooldown > 0)
+            {
+                if (!get_timeout(&timeout, cooldown))
+            {
+                scheduler->simulation->is_running = 0;
+                pthread_cond_broadcast(&scheduler->grant_cond);
+                pthread_cond_broadcast(&scheduler->request_cond);
+                pthread_mutex_unlock(&scheduler->mutex);
+                break;
+            }
+            pthread_cond_timedwait(&scheduler->request_cond,
+                                   &scheduler->mutex, &timeout);
+            }
+        else
             pthread_cond_wait(&scheduler->request_cond,
-                            &scheduler->mutex);
+                            &scheduler->mutex); 
+        }
         
         pthread_mutex_unlock(&scheduler->mutex);
     }
