@@ -28,4 +28,8 @@ void free_all(t_coder **coders, t_simulation *simulation,
     free_coders(coders, total_coders);
     free_dongles(simulation->dongles, simulation->total_coders);
     free_scheduler(scheduler);
+    if (simulation->is_log_mutex_initialized)
+    {
+        pthread_mutex_destroy(&simulation->log_mutex);
+    }
 }

@@ -32,4 +32,6 @@ int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total
 int reserve_dongles(t_coder *coder);
 int get_timeout(struct timespec *timeout, long long cooldown);
 long long get_min_cooldown(t_scheduler *scheduler);
+void log_action(t_simulation *simulation, int coder_id,
+    const char *message);
 #endif

@@ -74,6 +74,8 @@ struct s_simulation
     long long dongle_cooldown;
     t_scheduler *scheduler;
     t_dongle *dongles;
+    pthread_mutex_t log_mutex;
+    int is_log_mutex_initialized;
 };
 
 #endif

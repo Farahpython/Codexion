@@ -132,18 +132,18 @@ void perform_activity(t_coder *coder, t_coder_state activity)
     // Perform the activity.
     if (activity == COMPILING) {
 		start_compiling(coder);
-	    printf("%lld %d is compiling\n", timeInMilliseconds() - coder->simulation->start_time, coder->id);
+	    log_action(coder->simulation, coder->id, "is compiling");
 	    usleep(coder->simulation->time_to_compile * 1000);
 		release_dongles(coder);
 	}
 	else if (activity == DEBUGGING) {
 		start_debugging(coder);
-	    printf("%lld %d is debugging\n", timeInMilliseconds() - coder->simulation->start_time, coder->id);
+	    log_action(coder->simulation, coder->id, "is debugging");
 	    usleep(coder->simulation->time_to_debug * 1000);
 	} 
 	else if (activity == REFACTORING) {
 		start_refactoring(coder);
-	    printf("%lld %d is refactoring\n", timeInMilliseconds() - coder->simulation->start_time, coder->id);
+	    log_action(coder->simulation, coder->id, "is refactoring");
 	    usleep(coder->simulation->time_to_refactor * 1000);
 		}
 }
