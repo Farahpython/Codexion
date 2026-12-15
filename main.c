@@ -130,9 +130,6 @@ void *take_dongle(void *arg)
         pthread_mutex_unlock(&scheduler->mutex);
         if (!is_running)
             return (NULL);
-        pthread_mutex_lock(&coder->state_mutex);
-        coder->compile_count++;
-        pthread_mutex_unlock(&coder->state_mutex);
         perform_activity(coder, DEBUGGING);
         pthread_mutex_lock(&scheduler->mutex);
         is_running = coder->simulation->is_running;
@@ -141,6 +138,9 @@ void *take_dongle(void *arg)
         if (!is_running)
             return (NULL);
         perform_activity(coder, REFACTORING);
+        pthread_mutex_lock(&coder->state_mutex);
+        coder->compile_count++;
+        pthread_mutex_unlock(&coder->state_mutex);
     }
     return (NULL);
 }
@@ -220,14 +220,19 @@ int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total
     }
     simulation->is_log_mutex_initialized = 1;
     if (!init_scheduler(scheduler, total_coders)) {
+        pthread_mutex_destroy(&simulation->log_mutex);
+        simulation->is_log_mutex_initialized = 0;
         fprintf(stderr, "Failed to initialize scheduler\n");
         return (0);
     }
     simulation->scheduler = scheduler;
     scheduler->simulation = simulation;
-    scheduler->policy = FIFO;
+    scheduler->policy = EDF;
+    simulation->dongles = NULL;
     if (!init_dongles(&simulation->dongles, simulation->total_coders, simulation->dongle_cooldown)) {
         free_scheduler(scheduler);
+        pthread_mutex_destroy(&simulation->log_mutex);
+        simulation->is_log_mutex_initialized = 0;
         fprintf(stderr, "Failed to initialize dongles\n");
         return (0);
     }
@@ -279,28 +284,42 @@ int allocate_init_create_assign(t_simulation *simulation,
 }
 
 
-void shutdown_simulation(t_simulation *simulation, t_scheduler *scheduler,
-     pthread_t scheduler_thread, t_coder **coders, int initialized_coders)
+void shutdown_simulation(t_simulation *simulation,
+    t_scheduler *scheduler, pthread_t scheduler_thread,
+    pthread_t *th, int created_threads,
+    t_coder **coders, int initialized_coders)
 {
+    int i;
+
     pthread_mutex_lock(&scheduler->mutex);
     simulation->is_running = 0;
     pthread_cond_broadcast(&scheduler->request_cond);
     pthread_cond_broadcast(&scheduler->grant_cond);
     pthread_mutex_unlock(&scheduler->mutex);
+
+    i = 0;
+    while (i < created_threads)
+    {
+        pthread_join(th[i], NULL);
+        i++;
+    }
     pthread_join(scheduler_thread, NULL);
     free_all(coders, simulation, scheduler, initialized_coders);
 }
 
+
 int main(int argc, char *argv[])
 {
     int total_coders;
-    int created_threads = 0;
-    int initialized_coders = 0;
+    int created_threads;
+    int initialized_coders;
 
     if (argc != 2)
         return (1);
 
     total_coders = atoi(argv[1]);
+    if (total_coders <= 0)
+        return (1);
 
     t_simulation simulation;
     t_scheduler scheduler;
@@ -310,7 +329,10 @@ int main(int argc, char *argv[])
     pthread_t monitor_thread;
     t_monitor_data monitor_data;
 
+    created_threads = 0;
+    initialized_coders = 0;
     simulation.scheduler = &scheduler;
+
     if (!start_simulation(&simulation, &scheduler, total_coders))
     {
         fprintf(stderr, "Failed to start simulation\n");
@@ -328,28 +350,28 @@ int main(int argc, char *argv[])
             total_coders, &created_threads, &initialized_coders))
     {
         shutdown_simulation(&simulation, simulation.scheduler,
-            scheduler_thread, coder_data, initialized_coders);
+            scheduler_thread, th, created_threads,
+            coder_data, initialized_coders);
         return (1);
     }
+
     monitor_data.coders = coder_data;
     monitor_data.simulation = &simulation;
     if (pthread_create(&monitor_thread, NULL,
-        monitor_simulation, &monitor_data) != 0)
+            monitor_simulation, &monitor_data) != 0)
     {
         fprintf(stderr, "Failed to create monitor thread\n");
         shutdown_simulation(&simulation, simulation.scheduler,
-            scheduler_thread, coder_data, initialized_coders);
+            scheduler_thread, th, created_threads,
+            coder_data, initialized_coders);
         return (1);
     }
-    int i = 0;
-    while (i < created_threads)
-    {
-        pthread_join(th[i], NULL);
-        i++;
-    }
+
     pthread_join(monitor_thread, NULL);
+
     shutdown_simulation(&simulation, simulation.scheduler,
-        scheduler_thread, coder_data, initialized_coders);
+        scheduler_thread, th, created_threads,
+        coder_data, initialized_coders);
 
     return (0);
-}            
+}

@@ -35,4 +35,8 @@ long long get_min_cooldown(t_scheduler *scheduler);
 void log_action(t_simulation *simulation, int coder_id,
     const char *message);
 void *monitor_simulation(void *arg);
+void shutdown_simulation(t_simulation *simulation,
+    t_scheduler *scheduler, pthread_t scheduler_thread,
+    pthread_t *th, int created_threads,
+    t_coder **coders, int initialized_coders);
 #endif

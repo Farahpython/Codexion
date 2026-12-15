@@ -132,7 +132,6 @@ int select_request(t_scheduler *scheduler, t_request *request)
     while (scheduler->size > 0)
     {
         *request = extract_min_request(scheduler);
-
         if (reserve_dongles(request->coder))
         {
             request->coder->granted = 1;
