@@ -5,6 +5,8 @@
 #include "includes/structs.h"
 #include <pthread.h>
 #include <time.h>
+#include <string.h>
+#include <limits.h>
 
 void *monitor_simulation(void *arg)
 {
@@ -73,8 +75,7 @@ void *monitor_simulation(void *arg)
     return (NULL);
 }
 
-void log_action(t_simulation *simulation, int coder_id,
-    const char *message)
+void log_action(t_simulation *simulation, int coder_id, const char *message)
 {
     long long timestamp;
     if (!simulation->is_log_mutex_initialized)
@@ -202,24 +203,17 @@ void *start_scheduler(void *arg)
     return (NULL);
 }
 
-int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total_coders)
+int start_simulation(t_simulation *simulation, t_scheduler *scheduler, t_scheduling_policy policy)
 {
     simulation->start_time = timeInMilliseconds();
     simulation->is_running = 1;
-    simulation->total_coders = total_coders;
-    simulation->time_to_compile = 1000;
-    simulation->time_to_debug = 500;
-    simulation->time_to_refactor = 500;
-    simulation->time_to_burnout = 15000;
-    simulation->dongle_cooldown = 2000; // 2 seconds cooldown
-    simulation->number_of_compiles_required = 3; // Each coder needs to compile 3 times
     simulation->is_log_mutex_initialized = 0;
     if (pthread_mutex_init(&simulation->log_mutex, NULL) != 0)
     {
         return (0);
     }
     simulation->is_log_mutex_initialized = 1;
-    if (!init_scheduler(scheduler, total_coders)) {
+    if (!init_scheduler(scheduler, simulation->total_coders)) {
         pthread_mutex_destroy(&simulation->log_mutex);
         simulation->is_log_mutex_initialized = 0;
         fprintf(stderr, "Failed to initialize scheduler\n");
@@ -227,7 +221,7 @@ int start_simulation(t_simulation *simulation, t_scheduler *scheduler, int total
     }
     simulation->scheduler = scheduler;
     scheduler->simulation = simulation;
-    scheduler->policy = EDF;
+    scheduler->policy = policy;
     simulation->dongles = NULL;
     if (!init_dongles(&simulation->dongles, simulation->total_coders, simulation->dongle_cooldown)) {
         free_scheduler(scheduler);
@@ -308,32 +302,111 @@ void shutdown_simulation(t_simulation *simulation,
 }
 
 
+void parse_arguments(t_simulation *simulation, char **argv)
+{
+    simulation->total_coders = atoi(argv[1]);
+    simulation->time_to_burnout = atoll(argv[2]);
+    simulation->time_to_compile = atoll(argv[3]);
+    simulation->time_to_debug = atoll(argv[4]);
+    simulation->time_to_refactor = atoll(argv[5]);
+    simulation->number_of_compiles_required = atoi(argv[6]);
+    simulation->dongle_cooldown = atoll(argv[7]);
+}
+
+int is_within_range(char *str, long long max)
+{
+    long long value;
+    int digit;
+    int i;
+
+    value = 0;
+    i = 0;
+    while (str[i] != '\0')
+    {
+        digit = str[i] - '0';
+        if (value > (max - digit) / 10)
+            return (0);
+        value = value * 10 + digit;
+        i++;
+    }
+    return (1);
+}
+
+int int_validation(char **argv)
+{
+    int i;
+    int j;
+
+    i = 1;
+    while (i <= 7)
+    {
+        if (argv[i][0] == '\0')
+            return (0);
+        j = 0;
+        while (argv[i][j] != '\0')
+        {
+            if (argv[i][j] < '0' || argv[i][j] > '9')
+                return (0);
+            j++;
+        }
+        i++;
+    }
+   if (!is_within_range(argv[1], INT_MAX) || atoi(argv[1]) <= 0)
+        return (0);
+    i = 2;
+    while (i <= 5)
+    {
+        if (!is_within_range(argv[i], LLONG_MAX) || atoll(argv[i]) <= 0)
+            return (0);
+        i++;
+    }
+    if (!is_within_range(argv[6], INT_MAX) || atoi(argv[6]) <= 0)
+        return (0);
+
+    if (!is_within_range(argv[7], LLONG_MAX))
+        return (0);
+    return (1);
+}
+
+int validate_arguments(int argc, char **argv,
+    t_scheduling_policy *policy)
+{
+    if (argc != 9)
+        return (0);
+    if (strcmp(argv[8], "fifo") == 0)
+        *policy = FIFO;
+    else if (strcmp(argv[8], "edf") == 0)
+        *policy = EDF;
+    else
+        return (0);
+    if (!int_validation(argv))
+        return (0);
+    return (1);
+}
+    
 int main(int argc, char *argv[])
 {
-    int total_coders;
-    int created_threads;
-    int initialized_coders;
-
-    if (argc != 2)
-        return (1);
-
-    total_coders = atoi(argv[1]);
-    if (total_coders <= 0)
-        return (1);
-
     t_simulation simulation;
     t_scheduler scheduler;
+    t_scheduling_policy policy;
+
+    if (!validate_arguments(argc, argv, &policy))
+        return (1);
+    parse_arguments(&simulation, argv);
+    
+    int created_threads;
+    int initialized_coders;
     pthread_t scheduler_thread;
-    pthread_t th[total_coders];
-    t_coder *coder_data[total_coders];
+    pthread_t th[simulation.total_coders];
+    t_coder *coder_data[simulation.total_coders];
     pthread_t monitor_thread;
     t_monitor_data monitor_data;
-
+    
     created_threads = 0;
     initialized_coders = 0;
-    simulation.scheduler = &scheduler;
+  
 
-    if (!start_simulation(&simulation, &scheduler, total_coders))
+    if (!start_simulation(&simulation, &scheduler, policy))
     {
         fprintf(stderr, "Failed to start simulation\n");
         return (1);
@@ -347,7 +420,7 @@ int main(int argc, char *argv[])
     }
 
     if (!allocate_init_create_assign(&simulation, coder_data, th,
-            total_coders, &created_threads, &initialized_coders))
+            simulation.total_coders, &created_threads, &initialized_coders))
     {
         shutdown_simulation(&simulation, simulation.scheduler,
             scheduler_thread, th, created_threads,
