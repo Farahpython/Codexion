@@ -8,6 +8,7 @@ typedef struct s_simulation		t_simulation;
 typedef struct s_scheduler		t_scheduler;
 typedef struct s_request		t_request;
 typedef struct s_monitor_data	t_monitor_data;
+typedef struct s_runtime		t_runtime;
 
 typedef enum e_scheduling_policy
 {
@@ -86,5 +87,17 @@ struct							s_monitor_data
 	t_coder						**coders;
 	t_simulation				*simulation;
 };
+
+typedef struct s_runtime
+{
+	pthread_t	scheduler_thread;
+	pthread_t	*threads;
+	t_coder		**coders;
+	int			created_threads;
+	int			initialized_coders;
+	int			scheduler_created;
+	pthread_t	monitor_thread;
+	t_monitor_data	monitor_data;
+}	t_runtime;
 
 #endif

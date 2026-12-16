@@ -4,6 +4,15 @@
 # include <limits.h>
 # include <string.h>
 
+int	allocate_init_create_assign(t_simulation *simulation,
+		t_runtime *runtime);
+
+int	run_simulation(t_simulation *simulation, t_runtime *runtime,
+		t_scheduler *scheduler);
+
+void	shutdown_simulation(t_simulation *simulation,
+		t_scheduler *scheduler, t_runtime *runtime);
+
 int			init_scheduler(t_scheduler *scheduler, int total_coders);
 int			init_dongles(t_dongle **dongles, int total_coders,
 				long long dongle_cooldown);
@@ -13,6 +22,7 @@ int			init_and_allocate_coder(t_coder **coder, int id,
 void		init_simulation(t_simulation *simulation, int total_coders,
 				long long time_to_compile, long long time_to_debug,
 				long long time_to_refactor);
+int	init_runtime(t_runtime *runtime, int total_coders);
 void		free_all(t_coder **coders, t_simulation *simulation,
 				t_scheduler *scheduler, int total_coders);
 void		*take_dongle(void *arg);
@@ -38,8 +48,14 @@ void		heapify_down(t_scheduler *scheduler);
 void		start_compiling(t_coder *coder);
 void		start_debugging(t_coder *coder);
 void		start_refactoring(t_coder *coder);
+// Simulation start
 int			start_simulation(t_simulation *simulation, t_scheduler *scheduler,
 				t_scheduling_policy policy);
+int setup_dongles(t_simulation *simulation, t_scheduler *scheduler);
+int setup_scheduler(t_simulation *simulation, t_scheduler *scheduler,
+        t_scheduling_policy policy);
+int init_log_mutex(t_simulation *simulation);
+
 int			reserve_dongles(t_coder *coder);
 int			get_timeout(struct timespec *timeout, long long cooldown);
 long long	get_min_cooldown(t_scheduler *scheduler);
@@ -54,11 +70,6 @@ int check_coder_status(t_coder *coder, t_simulation *simulation);
 void stop_simulation(t_simulation *simulation, int coder_id, int burned_out);
 void *monitor_simulation(void *arg);
 int check_all_coders(t_coder **coders, t_simulation *simulation);
-
-void		shutdown_simulation(t_simulation *simulation,
-				t_scheduler *scheduler, pthread_t scheduler_thread,
-				pthread_t *th, int created_threads, t_coder **coders,
-				int initialized_coders);
 
 // Argument Handling (validation and parsing)
 void		parse_arguments(t_simulation *simulation, char **argv);

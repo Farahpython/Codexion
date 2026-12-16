@@ -82,10 +82,8 @@ int	get_timeout(struct timespec *timeout, long long cooldown)
 {
 	if (clock_gettime(CLOCK_REALTIME, timeout) != 0)
 		return (0);
-
 	timeout->tv_sec += cooldown / 1000;
 	timeout->tv_nsec += (cooldown % 1000) * 1000000;
-
 	if (timeout->tv_nsec >= 1000000000)
 	{
 		timeout->tv_sec++;

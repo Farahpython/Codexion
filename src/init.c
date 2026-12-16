@@ -2,6 +2,23 @@
 #include "includes/structs.h"
 #include <stdlib.h>
 
+int	init_runtime(t_runtime *runtime, int total_coders)
+{
+	runtime->threads = malloc(sizeof(pthread_t) * total_coders);
+	if (!runtime->threads)
+		return (0);
+	runtime->coders = malloc(sizeof(t_coder *) * total_coders);
+	if (!runtime->coders)
+	{
+		free(runtime->threads);
+		return (0);
+	}
+	runtime->created_threads = 0;
+	runtime->initialized_coders = 0;
+	runtime->scheduler_created = 0;
+	return (1);
+}
+
 int	init_scheduler(t_scheduler *scheduler, int total_coders)
 {
 	scheduler->size = 0;

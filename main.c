@@ -20,71 +20,45 @@
 #include <time.h>
 #include <unistd.h>
 
-int	start_simulation(t_simulation *simulation, t_scheduler *scheduler,
-		t_scheduling_policy policy)
-{
-	simulation->start_time = timeInMilliseconds();
-	simulation->is_running = 1;
-	simulation->is_log_mutex_initialized = 0;
-	if (pthread_mutex_init(&simulation->log_mutex, NULL) != 0)
-	{
-		return (0);
-	}
-	simulation->is_log_mutex_initialized = 1;
-	if (!init_scheduler(scheduler, simulation->total_coders))
-	{
-		pthread_mutex_destroy(&simulation->log_mutex);
-		simulation->is_log_mutex_initialized = 0;
-		fprintf(stderr, "Failed to initialize scheduler\n");
-		return (0);
-	}
-	simulation->scheduler = scheduler;
-	scheduler->simulation = simulation;
-	scheduler->policy = policy;
-	simulation->dongles = NULL;
-	if (!init_dongles(&simulation->dongles, simulation->total_coders,
-			simulation->dongle_cooldown))
-	{
-		free_scheduler(scheduler);
-		pthread_mutex_destroy(&simulation->log_mutex);
-		simulation->is_log_mutex_initialized = 0;
-		fprintf(stderr, "Failed to initialize dongles\n");
-		return (0);
-	}
-	return (1);
-}
-
-int	allocate_init_create_assign(t_simulation *simulation, t_coder **coders,
-		pthread_t *th, int total_coders, int *created_threads,
-clear		int *initialized_coders)
+int	allocate_init_create_assign(t_simulation *simulation,
+		t_runtime *runtime)
 {
 	int	i;
 
-	*created_threads = 0;
-	*initialized_coders = 0;
 	i = 0;
-	while (i < total_coders)
+	while (i < simulation->total_coders)
 	{
-		if (!init_and_allocate_coder(&coders[i], i, simulation))
-		{
-			perror("Failed to allocate memory for coder");
+		if (!init_and_allocate_coder(&runtime->coders[i], i, simulation))
 			return (0);
-		}
-		(*initialized_coders)++;
-		if (pthread_create(&th[i], NULL, take_dongle, coders[i]) != 0)
-		{
-			fprintf(stderr, "Failed to create coder thread %d\n", i);
+		runtime->initialized_coders++;
+		if (pthread_create(&runtime->threads[i], NULL,
+				take_dongle, runtime->coders[i]) != 0)
 			return (0);
-		}
-		(*created_threads)++;
+		runtime->created_threads++;
 		i++;
 	}
 	return (1);
 }
 
-void	shutdown_simulation(t_simulation *simulation, t_scheduler *scheduler,
-		pthread_t scheduler_thread, pthread_t *th, int created_threads,
-		t_coder **coders, int initialized_coders)
+int	run_simulation(t_simulation *simulation, t_runtime *runtime,
+		t_scheduler *scheduler)
+{
+	if (!create_scheduler_thread(scheduler, &runtime->scheduler_thread))
+		return (0);
+	runtime->scheduler_created = 1;
+	if (!allocate_init_create_assign(simulation, runtime))
+		return (0);
+	runtime->monitor_data.coders = runtime->coders;
+	runtime->monitor_data.simulation = simulation;
+	if (pthread_create(&runtime->monitor_thread, NULL,
+			monitor_simulation, &runtime->monitor_data) != 0)
+		return (0);
+	pthread_join(runtime->monitor_thread, NULL);
+	return (1);
+}
+
+void	shutdown_simulation(t_simulation *simulation,
+		t_scheduler *scheduler, t_runtime *runtime)
 {
 	int	i;
 
@@ -94,13 +68,15 @@ void	shutdown_simulation(t_simulation *simulation, t_scheduler *scheduler,
 	pthread_cond_broadcast(&scheduler->grant_cond);
 	pthread_mutex_unlock(&scheduler->mutex);
 	i = 0;
-	while (i < created_threads)
+	while (i < runtime->created_threads)
 	{
-		pthread_join(th[i], NULL);
+		pthread_join(runtime->threads[i], NULL);
 		i++;
 	}
-	pthread_join(scheduler_thread, NULL);
-	free_all(coders, simulation, scheduler, initialized_coders);
+	if (runtime->scheduler_created)
+		pthread_join(runtime->scheduler_thread, NULL);
+	free_all(runtime->coders, simulation, scheduler,
+		runtime->initialized_coders);
 }
 
 int	main(int argc, char *argv[])
@@ -108,48 +84,24 @@ int	main(int argc, char *argv[])
 	t_simulation		simulation;
 	t_scheduler			scheduler;
 	t_scheduling_policy	policy;
-	int					created_threads;
-	int					initialized_coders;
-	pthread_t			scheduler_thread;
-	pthread_t			monitor_thread;
-	t_monitor_data		monitor_data;
+	t_runtime			runtime;
 
 	if (!validate_arguments(argc, argv, &policy))
 		return (1);
 	parse_arguments(&simulation, argv);
-	pthread_t			th[simulation.total_coders];
-	t_coder				*coder_data[simulation.total_coders];
-	created_threads = 0;
-	initialized_coders = 0;
 	if (!start_simulation(&simulation, &scheduler, policy))
+		return (1);
+	if (!init_runtime(&runtime, simulation.total_coders))
+		return (free_all(NULL, &simulation, &scheduler, 0), 1);
+	if (!run_simulation(&simulation, &runtime, &scheduler))
 	{
-		fprintf(stderr, "Failed to start simulation\n");
+		shutdown_simulation(&simulation, &scheduler, &runtime);
+		free(runtime.threads);
+		free(runtime.coders);
 		return (1);
 	}
-	if (!create_scheduler_thread(simulation.scheduler, &scheduler_thread))
-	{
-		free_all(NULL, &simulation, simulation.scheduler, 0);
-		return (1);
-	}
-	if (!allocate_init_create_assign(&simulation, coder_data, th,
-			simulation.total_coders, &created_threads, &initialized_coders))
-	{
-		shutdown_simulation(&simulation, simulation.scheduler, scheduler_thread,
-			th, created_threads, coder_data, initialized_coders);
-		return (1);
-	}
-	monitor_data.coders = coder_data;
-	monitor_data.simulation = &simulation;
-	if (pthread_create(&monitor_thread, NULL, monitor_simulation,
-			&monitor_data) != 0)
-	{
-		fprintf(stderr, "Failed to create monitor thread\n");
-		shutdown_simulation(&simulation, simulation.scheduler, scheduler_thread,
-			th, created_threads, coder_data, initialized_coders);
-		return (1);
-	}
-	pthread_join(monitor_thread, NULL);
-	shutdown_simulation(&simulation, simulation.scheduler, scheduler_thread, th,
-		created_threads, coder_data, initialized_coders);
+	shutdown_simulation(&simulation, &scheduler, &runtime);
+	free(runtime.threads);
+	free(runtime.coders);
 	return (0);
 }
