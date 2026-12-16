@@ -20,60 +20,6 @@
 #include <time.h>
 #include <unistd.h>
 
-void	*start_scheduler(void *arg)
-{
-	t_scheduler		*scheduler;
-	long long		cooldown;
-	struct timespec	timeout;
-	t_request		request;
-	int				result;
-
-	scheduler = (t_scheduler *)arg;
-	while (1)
-	{
-		pthread_mutex_lock(&scheduler->mutex);
-		while (scheduler->size == 0 && scheduler->simulation->is_running)
-		{
-			pthread_cond_wait(&scheduler->request_cond, &scheduler->mutex);
-		}
-		if (!scheduler->simulation->is_running)
-		{
-			pthread_mutex_unlock(&scheduler->mutex);
-			break ;
-		}
-		result = select_request(scheduler, &request);
-		if (result < 0)
-		{
-			scheduler->simulation->is_running = 0;
-			pthread_cond_broadcast(&scheduler->grant_cond);
-			pthread_cond_broadcast(&scheduler->request_cond);
-			pthread_mutex_unlock(&scheduler->mutex);
-			break ;
-		}
-		if (result == 0)
-		{
-			cooldown = get_min_cooldown(scheduler);
-			if (cooldown > 0)
-			{
-				if (!get_timeout(&timeout, cooldown))
-				{
-					scheduler->simulation->is_running = 0;
-					pthread_cond_broadcast(&scheduler->grant_cond);
-					pthread_cond_broadcast(&scheduler->request_cond);
-					pthread_mutex_unlock(&scheduler->mutex);
-					break ;
-				}
-				pthread_cond_timedwait(&scheduler->request_cond,
-					&scheduler->mutex, &timeout);
-			}
-			else
-				pthread_cond_wait(&scheduler->request_cond, &scheduler->mutex);
-		}
-		pthread_mutex_unlock(&scheduler->mutex);
-	}
-	return (NULL);
-}
-
 int	start_simulation(t_simulation *simulation, t_scheduler *scheduler,
 		t_scheduling_policy policy)
 {
@@ -108,19 +54,9 @@ int	start_simulation(t_simulation *simulation, t_scheduler *scheduler,
 	return (1);
 }
 
-int	create_scheduler_thread(t_scheduler *scheduler, pthread_t *scheduler_thread)
-{
-	if (pthread_create(scheduler_thread, NULL, start_scheduler, scheduler) != 0)
-	{
-		perror("Failed to create scheduler thread");
-		return (0);
-	}
-	return (1);
-}
-
 int	allocate_init_create_assign(t_simulation *simulation, t_coder **coders,
 		pthread_t *th, int total_coders, int *created_threads,
-		int *initialized_coders)
+clear		int *initialized_coders)
 {
 	int	i;
 

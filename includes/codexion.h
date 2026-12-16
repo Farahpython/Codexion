@@ -20,7 +20,13 @@ int			submit_request(t_scheduler *scheduler, t_request *request);
 int			select_request(t_scheduler *scheduler, t_request *request);
 void		perform_activity(t_coder *coder, t_coder_state state);
 long long	calculate_dongle_cooldown(t_coder *coder);
+
+// Central controller
 void		*start_scheduler(void *arg);
+void    stop_scheduler(t_scheduler *scheduler);
+void    wait_for_request(t_scheduler *scheduler);
+int		create_scheduler_thread(t_scheduler *scheduler, pthread_t *scheduler_thread);
+
 int			insert_request(t_scheduler *scheduler, t_request *request);
 void		free_scheduler(t_scheduler *scheduler);
 long long	timeInMilliseconds(void);
@@ -37,10 +43,10 @@ int			start_simulation(t_simulation *simulation, t_scheduler *scheduler,
 int			reserve_dongles(t_coder *coder);
 int			get_timeout(struct timespec *timeout, long long cooldown);
 long long	get_min_cooldown(t_scheduler *scheduler);
+
+// // Performance cycle
 void		log_action(t_simulation *simulation, int coder_id,
 				const char *message);
-
-// Performance cycle
 int perform_coder_cycle(t_coder *coder);
 // Simulation monitoring 
 int is_simulation_running(t_simulation *simulation);
