@@ -1,6 +1,7 @@
 #include "includes/codexion.h"
 #include "includes/structs.h"
 #include <time.h>
+#include <unistd.h>
 
 long long	timeInMilliseconds(void)
 {
@@ -8,6 +9,18 @@ long long	timeInMilliseconds(void)
 
 	clock_gettime(CLOCK_MONOTONIC, &ts);
 	return (((long long)ts.tv_sec) * 1000) + (ts.tv_nsec / 1000000);
+}
+
+void	wait_until(long long deadline)
+{
+	long long	remaining;
+
+	remaining = deadline - timeInMilliseconds();
+	while (remaining > 0)
+	{
+		usleep(remaining * 1000);
+		remaining = deadline - timeInMilliseconds();
+	}
 }
 
 long long	calculate_dongle_cooldown(t_coder *coder)

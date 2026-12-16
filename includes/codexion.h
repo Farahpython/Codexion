@@ -59,6 +59,7 @@ int init_log_mutex(t_simulation *simulation);
 int			reserve_dongles(t_coder *coder);
 int			get_timeout(struct timespec *timeout, long long cooldown);
 long long	get_min_cooldown(t_scheduler *scheduler);
+void	wait_until(long long deadline);
 
 // // Performance cycle
 void		log_action(t_simulation *simulation, int coder_id,

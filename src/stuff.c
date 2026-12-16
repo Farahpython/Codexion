@@ -15,44 +15,24 @@ int	are_dongles_available(t_coder *coder)
 	return (1);
 }
 
+
+
 int	reserve_dongles(t_coder *coder)
 {
-	int	available;
-
-	if (coder->id % 2)
+	if (coder->left_dongle == coder->right_dongle)
 	{
-		pthread_mutex_lock(&coder->right_dongle->mutex);
-		if (coder->left_dongle != coder->right_dongle)
-			pthread_mutex_lock(&coder->left_dongle->mutex);
-	}
-	else
-	{
-		pthread_mutex_lock(&coder->left_dongle->mutex);
-		if (coder->left_dongle != coder->right_dongle)
-			pthread_mutex_lock(&coder->right_dongle->mutex);
-	}
-	available = are_dongles_available(coder);
-	if (available)
-	{
+		if (coder->left_dongle->is_taken)
+			return (0);
+		if (calculate_dongle_cooldown(coder) > 0)
+			return (0);
 		coder->left_dongle->is_taken = 1;
-		coder->right_dongle->is_taken = 1;
+		return (2);
 	}
-	if (coder->left_dongle != coder->right_dongle)
-	{
-		if (coder->id % 2)
-		{
-			pthread_mutex_unlock(&coder->left_dongle->mutex);
-			pthread_mutex_unlock(&coder->right_dongle->mutex);
-		}
-		else
-		{
-			pthread_mutex_unlock(&coder->right_dongle->mutex);
-			pthread_mutex_unlock(&coder->left_dongle->mutex);
-		}
-	}
-	else
-		pthread_mutex_unlock(&coder->left_dongle->mutex);
-	return (available);
+	if (!are_dongles_available(coder))
+		return (0);
+	coder->left_dongle->is_taken = 1;
+	coder->right_dongle->is_taken = 1;
+	return (1);
 }
 
 void	release_dongles(t_coder *coder)
@@ -127,12 +107,17 @@ void	start_refactoring(t_coder *coder)
 
 void	perform_activity(t_coder *coder, t_coder_state activity)
 {
+	long long deadline;
+
 	// Perform the activity.
 	if (activity == COMPILING)
 	{
 		start_compiling(coder);
+		deadline = coder->last_compile_start
+	    	+ coder->simulation->time_to_compile;
 		log_action(coder->simulation, coder->id, "is compiling");
 		usleep(coder->simulation->time_to_compile * 1000);
+		wait_until(deadline);
 		release_dongles(coder);
 	}
 	else if (activity == DEBUGGING)

@@ -115,12 +115,14 @@ t_request	extract_min_request(t_scheduler *scheduler)
 	return (min_request);
 }
 
+
 int	select_request(t_scheduler *scheduler, t_request *request)
 {
 	t_request	*blocked_requests;
 	int			blocked_count;
 	int			granted_count;
 	int			i;
+	int			result;
 	long long	timestamp;
 
 	blocked_requests = malloc(sizeof(t_request) * scheduler->capacity);
@@ -131,16 +133,31 @@ int	select_request(t_scheduler *scheduler, t_request *request)
 	while (scheduler->size > 0)
 	{
 		*request = extract_min_request(scheduler);
-		if (reserve_dongles(request->coder))
+		if (timeInMilliseconds() >= request->deadline)
+		{
+    		stop_scheduler(scheduler);
+    		free(blocked_requests);
+    		return (-1);
+		}
+		result = reserve_dongles(request->coder);
+		if (result == 2)
+		{
+			request->coder->dongles_held = 1;
+			timestamp = timeInMilliseconds()
+				- request->coder->simulation->start_time;
+			printf("%lld %d has taken a dongle\n",
+				timestamp, request->coder->id);
+		}
+		else if (result == 1)
 		{
 			request->coder->granted = 1;
 			request->coder->dongles_held = 2;
 			timestamp = timeInMilliseconds()
 				- request->coder->simulation->start_time;
-			printf("%lld %d has taken a dongle\n", timestamp,
-				request->coder->id);
-			printf("%lld %d has taken a dongle\n", timestamp,
-				request->coder->id);
+			printf("%lld %d has taken a dongle\n",
+				timestamp, request->coder->id);
+			printf("%lld %d has taken a dongle\n",
+				timestamp, request->coder->id);
 			granted_count++;
 			pthread_cond_broadcast(&scheduler->grant_cond);
 		}

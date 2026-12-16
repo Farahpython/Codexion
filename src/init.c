@@ -54,8 +54,10 @@ void	init_request(t_request *request, t_coder *coder)
 {
 	request->coder = coder;
 	request->arrival_time = timeInMilliseconds();
+	pthread_mutex_lock(&coder->state_mutex);
 	request->deadline = coder->last_compile_start
 		+ coder->simulation->time_to_burnout;
+	pthread_mutex_unlock(&coder->state_mutex);
 }
 
 int	init_dongles(t_dongle **dongles, int total_coders,
