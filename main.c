@@ -20,143 +20,6 @@
 #include <time.h>
 #include <unistd.h>
 
-void	*monitor_simulation(void *arg)
-{
-	t_monitor_data	*monitor_data;
-	t_coder			**coders;
-	t_simulation	*simulation;
-	long long		last_compile_start;
-	long long		elapsed;
-	int				finished_coders;
-	int				compile_count;
-	int				i;
-
-	monitor_data = (t_monitor_data *)arg;
-	coders = monitor_data->coders;
-	simulation = monitor_data->simulation;
-	while (1)
-	{
-		pthread_mutex_lock(&simulation->scheduler->mutex);
-		if (!simulation->is_running)
-		{
-			pthread_mutex_unlock(&simulation->scheduler->mutex);
-			break ;
-		}
-		pthread_mutex_unlock(&simulation->scheduler->mutex);
-		finished_coders = 0;
-		i = 0;
-		while (i < simulation->total_coders)
-		{
-			pthread_mutex_lock(&coders[i]->state_mutex);
-			compile_count = coders[i]->compile_count;
-			if (compile_count >= simulation->number_of_compiles_required)
-			{
-				finished_coders++;
-				pthread_mutex_unlock(&coders[i]->state_mutex);
-				i++;
-				continue ;
-			}
-			last_compile_start = coders[i]->last_compile_start;
-			pthread_mutex_unlock(&coders[i]->state_mutex);
-			elapsed = timeInMilliseconds() - last_compile_start;
-			if (elapsed >= simulation->time_to_burnout)
-			{
-				pthread_mutex_lock(&simulation->scheduler->mutex);
-				if (simulation->is_running)
-				{
-					log_action(simulation, coders[i]->id, "burned out");
-					simulation->is_running = 0;
-					pthread_cond_broadcast(&simulation->scheduler->request_cond);
-					pthread_cond_broadcast(&simulation->scheduler->grant_cond);
-				}
-				pthread_mutex_unlock(&simulation->scheduler->mutex);
-				return (NULL);
-			}
-			i++;
-		}
-		if (finished_coders == simulation->total_coders)
-		{
-			pthread_mutex_lock(&simulation->scheduler->mutex);
-			simulation->is_running = 0;
-			pthread_cond_broadcast(&simulation->scheduler->request_cond);
-			pthread_cond_broadcast(&simulation->scheduler->grant_cond);
-			pthread_mutex_unlock(&simulation->scheduler->mutex);
-			return (NULL);
-		}
-		usleep(1000);
-	}
-	return (NULL);
-}
-
-void	log_action(t_simulation *simulation, int coder_id, const char *message)
-{
-	long long	timestamp;
-
-	if (!simulation->is_log_mutex_initialized)
-		return ;
-	pthread_mutex_lock(&simulation->log_mutex);
-	timestamp = timeInMilliseconds() - simulation->start_time;
-	printf("%lld %d %s\n", timestamp, coder_id, message);
-	pthread_mutex_unlock(&simulation->log_mutex);
-}
-
-int	has_more_compiles(t_coder *coder)
-{
-	int	compile_count;
-
-	pthread_mutex_lock(&coder->state_mutex);
-	compile_count = coder->compile_count;
-	pthread_mutex_unlock(&coder->state_mutex);
-	return (compile_count < coder->simulation->number_of_compiles_required);
-}
-
-void	*take_dongle(void *arg)
-{
-	t_request	request;
-	t_coder		*coder;
-	t_scheduler	*scheduler;
-	int			is_running;
-
-	coder = (t_coder *)arg;
-	scheduler = coder->simulation->scheduler;
-	while (has_more_compiles(coder))
-	{
-		init_request(&request, coder);
-		if (!submit_request(scheduler, &request))
-		{
-			printf("Failed to submit request for coder %d\n", coder->id);
-			return (NULL);
-		}
-		pthread_mutex_lock(&scheduler->mutex);
-		while (coder->granted == 0 && coder->simulation->is_running)
-			pthread_cond_wait(&scheduler->grant_cond, &scheduler->mutex);
-		if (!coder->simulation->is_running)
-		{
-			pthread_mutex_unlock(&scheduler->mutex);
-			return (NULL);
-		}
-		coder->granted = 0;
-		pthread_mutex_unlock(&scheduler->mutex);
-		perform_activity(coder, COMPILING);
-		pthread_mutex_lock(&scheduler->mutex);
-		is_running = coder->simulation->is_running;
-		pthread_mutex_unlock(&scheduler->mutex);
-		if (!is_running)
-			return (NULL);
-		perform_activity(coder, DEBUGGING);
-		pthread_mutex_lock(&scheduler->mutex);
-		is_running = coder->simulation->is_running;
-		pthread_mutex_unlock(&scheduler->mutex);
-		if (!is_running)
-			return (NULL);
-		perform_activity(coder, REFACTORING);
-		pthread_mutex_lock(&coder->state_mutex);
-		coder->compile_count++;
-		pthread_mutex_unlock(&coder->state_mutex);
-	}
-	return (NULL);
-}
-
 void	*start_scheduler(void *arg)
 {
 	t_scheduler		*scheduler;
@@ -314,12 +177,12 @@ int	main(int argc, char *argv[])
 	pthread_t			scheduler_thread;
 	pthread_t			monitor_thread;
 	t_monitor_data		monitor_data;
-	pthread_t			th[simulation.total_coders];
-	t_coder				*coder_data[simulation.total_coders];
 
 	if (!validate_arguments(argc, argv, &policy))
 		return (1);
 	parse_arguments(&simulation, argv);
+	pthread_t			th[simulation.total_coders];
+	t_coder				*coder_data[simulation.total_coders];
 	created_threads = 0;
 	initialized_coders = 0;
 	if (!start_simulation(&simulation, &scheduler, policy))

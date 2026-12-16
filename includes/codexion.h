@@ -39,7 +39,16 @@ int			get_timeout(struct timespec *timeout, long long cooldown);
 long long	get_min_cooldown(t_scheduler *scheduler);
 void		log_action(t_simulation *simulation, int coder_id,
 				const char *message);
-void		*monitor_simulation(void *arg);
+
+// Performance cycle
+int perform_coder_cycle(t_coder *coder);
+// Simulation monitoring 
+int is_simulation_running(t_simulation *simulation);
+int check_coder_status(t_coder *coder, t_simulation *simulation);
+void stop_simulation(t_simulation *simulation, int coder_id, int burned_out);
+void *monitor_simulation(void *arg);
+int check_all_coders(t_coder **coders, t_simulation *simulation);
+
 void		shutdown_simulation(t_simulation *simulation,
 				t_scheduler *scheduler, pthread_t scheduler_thread,
 				pthread_t *th, int created_threads, t_coder **coders,
