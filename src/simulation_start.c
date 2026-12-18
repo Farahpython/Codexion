@@ -20,6 +20,15 @@
 #include <time.h>
 #include <unistd.h>
 
+long long	time_in_milliseconds(void)
+{
+	struct timespec	time;
+
+	clock_gettime(CLOCK_MONOTONIC, &time);
+	return ((((long long)time.tv_sec) * 1000)
+		+ (time.tv_nsec / 1000000));
+}
+
 int	init_log_mutex(t_simulation *simulation)
 {
 	if (pthread_mutex_init(&simulation->log_mutex, NULL) != 0)
@@ -54,7 +63,7 @@ int	setup_dongles(t_simulation *simulation, t_scheduler *scheduler)
 int	start_simulation(t_simulation *simulation, t_scheduler *scheduler,
 		t_scheduling_policy policy)
 {
-	simulation->start_time = timeInMilliseconds();
+	simulation->start_time = time_in_milliseconds();
 	simulation->is_running = 1;
 	simulation->is_log_mutex_initialized = 0;
 	if (!init_log_mutex(simulation))

@@ -1,7 +1,7 @@
 #include "includes/codexion.h"
 #include "includes/structs.h"
 
-static void	lock_dongles(t_coder *coder)
+void	lock_dongles(t_coder *coder)
 {
 	if (coder->id % 2)
 	{
@@ -28,7 +28,7 @@ static void	update_dongles(t_coder *coder, long long release_time)
 	}
 }
 
-static void	unlock_dongles(t_coder *coder)
+void	unlock_dongles(t_coder *coder)
 {
 	if (coder->left_dongle != coder->right_dongle)
 	{
@@ -55,7 +55,7 @@ void	release_dongles(t_coder *coder)
 	scheduler = coder->simulation->scheduler;
 	pthread_mutex_lock(&scheduler->mutex);
 	lock_dongles(coder);
-	release_time = timeInMilliseconds();
+	release_time = time_in_milliseconds();
 	update_dongles(coder, release_time);
 	unlock_dongles(coder);
 	pthread_cond_broadcast(&scheduler->request_cond);

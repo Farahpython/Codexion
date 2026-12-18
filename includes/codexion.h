@@ -26,6 +26,8 @@ void		*take_dongle(void *arg);
 int			submit_request(t_scheduler *scheduler, t_request *request);
 int			select_request(t_scheduler *scheduler, t_request *request);
 void		perform_activity(t_coder *coder, t_coder_state state);
+void		unlock_dongles(t_coder *coder);
+void		lock_dongles(t_coder *coder);
 void		release_dongles(t_coder *coder);
 long long	calculate_dongle_cooldown(t_coder *coder);
 
@@ -38,7 +40,7 @@ int			create_scheduler_thread(t_scheduler *scheduler,
 
 int			insert_request(t_scheduler *scheduler, t_request *request);
 void		free_scheduler(t_scheduler *scheduler);
-long long	timeInMilliseconds(void);
+long long	time_in_milliseconds(void);
 int			has_higher_priority(t_request *request1, t_request *request2,
 				t_scheduling_policy policy);
 void		swap(t_request *a, t_request *b);

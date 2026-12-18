@@ -27,7 +27,7 @@ void	log_action(t_simulation *simulation, int coder_id, const char *message)
 	if (!simulation->is_log_mutex_initialized)
 		return ;
 	pthread_mutex_lock(&simulation->log_mutex);
-	timestamp = timeInMilliseconds() - simulation->start_time;
+	timestamp = time_in_milliseconds() - simulation->start_time;
 	printf("%lld %d %s\n", timestamp, coder_id, message);
 	pthread_mutex_unlock(&simulation->log_mutex);
 }

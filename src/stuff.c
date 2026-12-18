@@ -37,7 +37,7 @@ void	start_compiling(t_coder *coder)
 {
 	pthread_mutex_lock(&coder->state_mutex);
 	coder->state = COMPILING;
-	coder->last_compile_start = timeInMilliseconds();
+	coder->last_compile_start = time_in_milliseconds();
 	pthread_mutex_unlock(&coder->state_mutex);
 }
 
@@ -45,7 +45,7 @@ void	start_debugging(t_coder *coder)
 {
 	pthread_mutex_lock(&coder->state_mutex);
 	coder->state = DEBUGGING;
-	coder->last_debug_start = timeInMilliseconds();
+	coder->last_debug_start = time_in_milliseconds();
 	pthread_mutex_unlock(&coder->state_mutex);
 }
 
@@ -53,6 +53,6 @@ void	start_refactoring(t_coder *coder)
 {
 	pthread_mutex_lock(&coder->state_mutex);
 	coder->state = REFACTORING;
-	coder->last_refactor_start = timeInMilliseconds();
+	coder->last_refactor_start = time_in_milliseconds();
 	pthread_mutex_unlock(&coder->state_mutex);
 }

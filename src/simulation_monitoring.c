@@ -42,7 +42,7 @@ int	check_coder_status(t_coder *coder, t_simulation *simulation)
 	pthread_mutex_unlock(&coder->state_mutex);
 	if (compile_count >= simulation->number_of_compiles_required)
 		return (1);
-	elapsed = timeInMilliseconds() - last_compile_start;
+	elapsed = time_in_milliseconds() - last_compile_start;
 	if (elapsed >= simulation->time_to_burnout)
 	{
 		stop_simulation(simulation, coder->id, 1);

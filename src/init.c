@@ -36,7 +36,7 @@ int	init_scheduler(t_scheduler *scheduler, int total_coders)
 void	init_request(t_request *request, t_coder *coder)
 {
 	request->coder = coder;
-	request->arrival_time = timeInMilliseconds();
+	request->arrival_time = time_in_milliseconds();
 	pthread_mutex_lock(&coder->state_mutex);
 	request->deadline = coder->last_compile_start
 		+ coder->simulation->time_to_burnout;
@@ -55,7 +55,7 @@ int	init_dongles(t_dongle **dongles, int total_coders,
 	while (i < total_coders)
 	{
 		(*dongles)[i].is_taken = 0;
-		(*dongles)[i].last_release_time = timeInMilliseconds()
+		(*dongles)[i].last_release_time = time_in_milliseconds()
 			- dongle_cooldown;
 		if (pthread_mutex_init(&(*dongles)[i].mutex, NULL) != 0)
 		{

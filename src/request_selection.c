@@ -9,7 +9,7 @@ static void	grant_request(t_scheduler *scheduler, t_request *request)
 
 	request->coder->granted = 1;
 	request->coder->dongles_held = 2;
-	timestamp = timeInMilliseconds()
+	timestamp = time_in_milliseconds()
 		- request->coder->simulation->start_time;
 	printf("%lld %d has taken a dongle\n",
 		timestamp, request->coder->id);
@@ -22,7 +22,7 @@ static int	process_request(t_scheduler *scheduler, t_request *request)
 {
 	int	result;
 
-	if (timeInMilliseconds() >= request->deadline)
+	if (time_in_milliseconds() >= request->deadline)
 		return (-1);
 	result = reserve_dongles(request->coder);
 	if (result == 2)
