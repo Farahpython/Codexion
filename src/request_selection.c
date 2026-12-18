@@ -21,6 +21,7 @@ static void	grant_request(t_scheduler *scheduler, t_request *request)
 static int	process_request(t_scheduler *scheduler, t_request *request)
 {
 	int	result;
+	long long timestamp;
 
 	if (time_in_milliseconds() >= request->deadline)
 		return (-1);
@@ -28,6 +29,10 @@ static int	process_request(t_scheduler *scheduler, t_request *request)
 	if (result == 2)
 	{
 		request->coder->dongles_held = 1;
+		timestamp = time_in_milliseconds()
+        - request->coder->simulation->start_time;
+    	printf("%lld %d has taken a dongle\n",
+        	timestamp, request->coder->id);
 	}
 	else if (result == 1)
 		grant_request(scheduler, request);
