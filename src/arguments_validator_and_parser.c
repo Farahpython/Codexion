@@ -33,7 +33,6 @@ int	int_validation(char **argv)
 	}
 	if (!is_within_range(argv[1], INT_MAX) || atoi(argv[1]) <= 0)
 		return (0);
-	i = 2;
 	if (!validate_times(argv))
 		return (0);
 	if (!is_within_range(argv[6], INT_MAX) || atoi(argv[6]) <= 0)
