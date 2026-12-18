@@ -20,8 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 
-int	allocate_init_create_assign(t_simulation *simulation,
-		t_runtime *runtime)
+int	allocate_init_create_assign(t_simulation *simulation, t_runtime *runtime)
 {
 	int	i;
 
@@ -31,8 +30,8 @@ int	allocate_init_create_assign(t_simulation *simulation,
 		if (!init_and_allocate_coder(&runtime->coders[i], i, simulation))
 			return (0);
 		runtime->initialized_coders++;
-		if (pthread_create(&runtime->threads[i], NULL,
-				take_dongle, runtime->coders[i]) != 0)
+		if (pthread_create(&runtime->threads[i], NULL, take_dongle,
+				runtime->coders[i]) != 0)
 			return (0);
 		runtime->created_threads++;
 		i++;
@@ -50,15 +49,15 @@ int	run_simulation(t_simulation *simulation, t_runtime *runtime,
 		return (0);
 	runtime->monitor_data.coders = runtime->coders;
 	runtime->monitor_data.simulation = simulation;
-	if (pthread_create(&runtime->monitor_thread, NULL,
-			monitor_simulation, &runtime->monitor_data) != 0)
+	if (pthread_create(&runtime->monitor_thread, NULL, monitor_simulation,
+			&runtime->monitor_data) != 0)
 		return (0);
 	pthread_join(runtime->monitor_thread, NULL);
 	return (1);
 }
 
-void	shutdown_simulation(t_simulation *simulation,
-		t_scheduler *scheduler, t_runtime *runtime)
+void	shutdown_simulation(t_simulation *simulation, t_scheduler *scheduler,
+		t_runtime *runtime)
 {
 	int	i;
 
@@ -77,6 +76,23 @@ void	shutdown_simulation(t_simulation *simulation,
 		pthread_join(runtime->scheduler_thread, NULL);
 	free_all(runtime->coders, simulation, scheduler,
 		runtime->initialized_coders);
+}
+
+int	init_runtime(t_runtime *runtime, int total_coders)
+{
+	runtime->threads = malloc(sizeof(pthread_t) * total_coders);
+	if (!runtime->threads)
+		return (0);
+	runtime->coders = malloc(sizeof(t_coder *) * total_coders);
+	if (!runtime->coders)
+	{
+		free(runtime->threads);
+		return (0);
+	}
+	runtime->created_threads = 0;
+	runtime->initialized_coders = 0;
+	runtime->scheduler_created = 0;
+	return (1);
 }
 
 int	main(int argc, char *argv[])

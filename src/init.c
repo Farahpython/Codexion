@@ -2,20 +2,18 @@
 #include "includes/structs.h"
 #include <stdlib.h>
 
-int	init_runtime(t_runtime *runtime, int total_coders)
+static int	init_scheduler_sync(t_scheduler *scheduler)
 {
-	runtime->threads = malloc(sizeof(pthread_t) * total_coders);
-	if (!runtime->threads)
+	if (pthread_mutex_init(&scheduler->mutex, NULL) != 0)
 		return (0);
-	runtime->coders = malloc(sizeof(t_coder *) * total_coders);
-	if (!runtime->coders)
+	if (pthread_cond_init(&scheduler->request_cond, NULL) != 0)
+		return (pthread_mutex_destroy(&scheduler->mutex), 0);
+	if (pthread_cond_init(&scheduler->grant_cond, NULL) != 0)
 	{
-		free(runtime->threads);
+		pthread_cond_destroy(&scheduler->request_cond);
+		pthread_mutex_destroy(&scheduler->mutex);
 		return (0);
 	}
-	runtime->created_threads = 0;
-	runtime->initialized_coders = 0;
-	runtime->scheduler_created = 0;
 	return (1);
 }
 
@@ -23,26 +21,11 @@ int	init_scheduler(t_scheduler *scheduler, int total_coders)
 {
 	scheduler->size = 0;
 	scheduler->capacity = total_coders;
-	scheduler->requests = malloc(sizeof(t_request) * scheduler->capacity);
+	scheduler->requests = malloc(sizeof(t_request) * total_coders);
 	if (!scheduler->requests)
 		return (0);
-	if (pthread_mutex_init(&scheduler->mutex, NULL) != 0)
+	if (!init_scheduler_sync(scheduler))
 	{
-		free(scheduler->requests);
-		scheduler->requests = NULL;
-		return (0);
-	}
-	if (pthread_cond_init(&scheduler->request_cond, NULL) != 0)
-	{
-		pthread_mutex_destroy(&scheduler->mutex);
-		free(scheduler->requests);
-		scheduler->requests = NULL;
-		return (0);
-	}
-	if (pthread_cond_init(&scheduler->grant_cond, NULL) != 0)
-	{
-		pthread_cond_destroy(&scheduler->request_cond);
-		pthread_mutex_destroy(&scheduler->mutex);
 		free(scheduler->requests);
 		scheduler->requests = NULL;
 		return (0);

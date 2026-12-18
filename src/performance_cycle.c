@@ -42,6 +42,34 @@ int	has_more_compiles(t_coder *coder)
 	return (compile_count < coder->simulation->number_of_compiles_required);
 }
 
+void	perform_activity(t_coder *coder, t_coder_state activity)
+{
+	long long	deadline;
+
+	if (activity == COMPILING)
+	{
+		start_compiling(coder);
+		deadline = coder->last_compile_start
+			+ coder->simulation->time_to_compile;
+		log_action(coder->simulation, coder->id, "is compiling");
+		usleep(coder->simulation->time_to_compile * 1000);
+		wait_until(deadline);
+		release_dongles(coder);
+	}
+	else if (activity == DEBUGGING)
+	{
+		start_debugging(coder);
+		log_action(coder->simulation, coder->id, "is debugging");
+		usleep(coder->simulation->time_to_debug * 1000);
+	}
+	else if (activity == REFACTORING)
+	{
+		start_refactoring(coder);
+		log_action(coder->simulation, coder->id, "is refactoring");
+		usleep(coder->simulation->time_to_refactor * 1000);
+	}
+}
+
 int	perform_coder_cycle(t_coder *coder)
 {
 	perform_activity(coder, COMPILING);

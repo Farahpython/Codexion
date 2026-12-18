@@ -4,14 +4,14 @@
 # include <limits.h>
 # include <string.h>
 
-int	allocate_init_create_assign(t_simulation *simulation,
-		t_runtime *runtime);
+int			allocate_init_create_assign(t_simulation *simulation,
+				t_runtime *runtime);
 
-int	run_simulation(t_simulation *simulation, t_runtime *runtime,
-		t_scheduler *scheduler);
+int			run_simulation(t_simulation *simulation, t_runtime *runtime,
+				t_scheduler *scheduler);
 
-void	shutdown_simulation(t_simulation *simulation,
-		t_scheduler *scheduler, t_runtime *runtime);
+void		shutdown_simulation(t_simulation *simulation,
+				t_scheduler *scheduler, t_runtime *runtime);
 
 int			init_scheduler(t_scheduler *scheduler, int total_coders);
 int			init_dongles(t_dongle **dongles, int total_coders,
@@ -19,10 +19,7 @@ int			init_dongles(t_dongle **dongles, int total_coders,
 void		init_request(t_request *request, t_coder *coder);
 int			init_and_allocate_coder(t_coder **coder, int id,
 				t_simulation *simulation);
-void		init_simulation(t_simulation *simulation, int total_coders,
-				long long time_to_compile, long long time_to_debug,
-				long long time_to_refactor);
-int	init_runtime(t_runtime *runtime, int total_coders);
+int			init_runtime(t_runtime *runtime, int total_coders);
 void		free_all(t_coder **coders, t_simulation *simulation,
 				t_scheduler *scheduler, int total_coders);
 void		*take_dongle(void *arg);
@@ -33,9 +30,10 @@ long long	calculate_dongle_cooldown(t_coder *coder);
 
 // Central controller
 void		*start_scheduler(void *arg);
-void    stop_scheduler(t_scheduler *scheduler);
-void    wait_for_request(t_scheduler *scheduler);
-int		create_scheduler_thread(t_scheduler *scheduler, pthread_t *scheduler_thread);
+void		stop_scheduler(t_scheduler *scheduler);
+void		wait_for_request(t_scheduler *scheduler);
+int			create_scheduler_thread(t_scheduler *scheduler,
+				pthread_t *scheduler_thread);
 
 int			insert_request(t_scheduler *scheduler, t_request *request);
 void		free_scheduler(t_scheduler *scheduler);
@@ -51,26 +49,27 @@ void		start_refactoring(t_coder *coder);
 // Simulation start
 int			start_simulation(t_simulation *simulation, t_scheduler *scheduler,
 				t_scheduling_policy policy);
-int setup_dongles(t_simulation *simulation, t_scheduler *scheduler);
-int setup_scheduler(t_simulation *simulation, t_scheduler *scheduler,
-        t_scheduling_policy policy);
-int init_log_mutex(t_simulation *simulation);
+int			setup_dongles(t_simulation *simulation, t_scheduler *scheduler);
+int			setup_scheduler(t_simulation *simulation, t_scheduler *scheduler,
+				t_scheduling_policy policy);
+int			init_log_mutex(t_simulation *simulation);
 
 int			reserve_dongles(t_coder *coder);
 int			get_timeout(struct timespec *timeout, long long cooldown);
 long long	get_min_cooldown(t_scheduler *scheduler);
-void	wait_until(long long deadline);
+void		wait_until(long long deadline);
 
 // // Performance cycle
 void		log_action(t_simulation *simulation, int coder_id,
 				const char *message);
-int perform_coder_cycle(t_coder *coder);
-// Simulation monitoring 
-int is_simulation_running(t_simulation *simulation);
-int check_coder_status(t_coder *coder, t_simulation *simulation);
-void stop_simulation(t_simulation *simulation, int coder_id, int burned_out);
-void *monitor_simulation(void *arg);
-int check_all_coders(t_coder **coders, t_simulation *simulation);
+int			perform_coder_cycle(t_coder *coder);
+// Simulation monitoring
+int			is_simulation_running(t_simulation *simulation);
+int			check_coder_status(t_coder *coder, t_simulation *simulation);
+void		stop_simulation(t_simulation *simulation, int coder_id,
+				int burned_out);
+void		*monitor_simulation(void *arg);
+int			check_all_coders(t_coder **coders, t_simulation *simulation);
 
 // Argument Handling (validation and parsing)
 void		parse_arguments(t_simulation *simulation, char **argv);

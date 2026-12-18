@@ -21,11 +21,15 @@ void	free_coders(t_coder **coders, int total_coders)
 
 void	free_dongles(t_dongle *dongles, int total_coders)
 {
+	int	i;
+
 	if (!dongles)
 		return ;
-	for (int i = 0; i < total_coders; i++)
+	i = 0;
+	while (i < total_coders)
 	{
 		pthread_mutex_destroy(&dongles[i].mutex);
+		i++;
 	}
 	free(dongles);
 }
