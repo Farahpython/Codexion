@@ -1,7 +1,7 @@
 #include "includes/codexion.h"
 #include "includes/structs.h"
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static void	grant_request(t_scheduler *scheduler, t_request *request)
 {
@@ -9,19 +9,16 @@ static void	grant_request(t_scheduler *scheduler, t_request *request)
 
 	request->coder->granted = 1;
 	request->coder->dongles_held = 2;
-	timestamp = time_in_milliseconds()
-		- request->coder->simulation->start_time;
-	printf("%lld %d has taken a dongle\n",
-		timestamp, request->coder->id);
-	printf("%lld %d has taken a dongle\n",
-		timestamp, request->coder->id);
+	timestamp = time_in_milliseconds() - request->coder->simulation->start_time;
+	printf("%lld %d has taken a dongle\n", timestamp, request->coder->id);
+	printf("%lld %d has taken a dongle\n", timestamp, request->coder->id);
 	pthread_cond_broadcast(&scheduler->grant_cond);
 }
 
 static int	process_request(t_scheduler *scheduler, t_request *request)
 {
-	int	result;
-	long long timestamp;
+	int			result;
+	long long	timestamp;
 
 	if (time_in_milliseconds() >= request->deadline)
 		return (-1);
@@ -30,17 +27,16 @@ static int	process_request(t_scheduler *scheduler, t_request *request)
 	{
 		request->coder->dongles_held = 1;
 		timestamp = time_in_milliseconds()
-        - request->coder->simulation->start_time;
-    	printf("%lld %d has taken a dongle\n",
-        	timestamp, request->coder->id);
+			- request->coder->simulation->start_time;
+		printf("%lld %d has taken a dongle\n", timestamp, request->coder->id);
 	}
 	else if (result == 1)
 		grant_request(scheduler, request);
 	return (result);
 }
 
-static int	restore_blocked_requests(t_scheduler *scheduler,
-		t_request *blocked, int count)
+static int	restore_blocked_requests(t_scheduler *scheduler, t_request *blocked,
+		int count)
 {
 	int	i;
 
