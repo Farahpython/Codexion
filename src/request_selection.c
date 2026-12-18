@@ -1,5 +1,7 @@
 #include "includes/codexion.h"
 #include "includes/structs.h"
+#include <stdlib.h>
+#include <stdio.h>
 
 static void	grant_request(t_scheduler *scheduler, t_request *request)
 {

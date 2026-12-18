@@ -26,6 +26,7 @@ void		*take_dongle(void *arg);
 int			submit_request(t_scheduler *scheduler, t_request *request);
 int			select_request(t_scheduler *scheduler, t_request *request);
 void		perform_activity(t_coder *coder, t_coder_state state);
+void		release_dongles(t_coder *coder);
 long long	calculate_dongle_cooldown(t_coder *coder);
 
 // Central controller
