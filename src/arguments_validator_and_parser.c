@@ -6,7 +6,7 @@
 /*   By: fadarwis <fadarwis@learner.42.tech>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/16 11:38:31 by fadarwis          #+#    #+#             */
-/*   Updated: 2026/12/16 11:43:45 by fadarwis         ###   ########.fr       */
+/*   Updated: 2026/12/19 10:13:15 by fadarwis         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,15 +45,24 @@ int	int_validation(char **argv)
 int	validate_arguments(int argc, char **argv, t_scheduling_policy *policy)
 {
 	if (argc != 9)
+	{
+		printf("Invalid number of arguments\n");
 		return (0);
+	}
 	if (strcmp(argv[8], "fifo") == 0)
 		*policy = FIFO;
 	else if (strcmp(argv[8], "edf") == 0)
 		*policy = EDF;
 	else
+	{
+		printf("Choose between fifo and edf\n");
 		return (0);
+	}
 	if (!int_validation(argv))
+	{
+		printf("Invalid Input\n");
 		return (0);
+	}
 	return (1);
 }
 
